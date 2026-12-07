@@ -24,13 +24,21 @@ function boundedNumber(
     : fallback;
 }
 
-function markerFromAppearance(value: JsonValue | undefined): ConnectorMarkerGlyph[] {
+function markerFromAppearance(value: JsonValue | undefined, filledValue?: JsonValue): ConnectorMarkerGlyph[] {
+  const filled = filledValue === true;
   if (typeof value === 'string') {
     const text = value.toLowerCase();
+    if (text === 'none') return [];
+    if (text === 'triangle') return [filledValue === false ? 'triangle-open' : 'triangle-filled'];
     if (text.includes('arrow')) return ['arrow'];
-    if (text.includes('dot') || text.includes('circle')) return ['circle'];
+    if (text === 'cf-one') return ['bar', 'circle'];
+    if (text === 'cf-one-required') return ['bar', 'bar'];
+    if (text === 'cf-many') return ['crow-foot', 'circle'];
+    if (text === 'cf-many-required') return ['crow-foot', 'bar'];
+    if (text.includes('box')) return [filled ? 'box-filled' : 'box-open'];
+    if (text.includes('dot') || text.includes('circle')) return [filled ? 'circle-filled' : 'circle'];
     if (text.includes('cross')) return ['cross'];
-    if (text.includes('diamond')) return ['diamond-open'];
+    if (text.includes('diamond')) return [filled ? 'diamond-filled' : 'diamond-open'];
     return [];
   }
   if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
@@ -97,6 +105,11 @@ function conditionStroke(condition: string | null): string {
 }
 
 function dashPattern(appearance: JsonObject, dashedBySemantics: boolean): readonly number[] {
+  if (typeof appearance.strokeDash === 'number' && Number.isFinite(appearance.strokeDash)) {
+    const d = Math.max(0, Math.min(10, Math.round(appearance.strokeDash)));
+    if (d === 0) return [];
+    return [d * 2 + 2, d * 1.5 + 2];
+  }
   const explicit = optionalString(appearance.strokeDasharray);
   if (explicit) {
     const values = explicit
@@ -108,7 +121,7 @@ function dashPattern(appearance: JsonObject, dashedBySemantics: boolean): readon
   const pattern = optionalString(appearance.dashPattern);
   if (pattern === 'dotted') return [2, 5];
   if (pattern === 'dashdot') return [10, 5, 2, 5];
-  if (pattern === 'dashed' || dashedBySemantics) return [10, 6];
+  if (pattern === 'dashed' || dashedBySemantics || appearance.animated === true) return [10, 6];
   return [];
 }
 
@@ -139,21 +152,22 @@ export function resolveConnectorPresentation(connector: SceneConnector): Connect
   const condition = optionalString(connector.semantics.condition);
   const stroke: ConnectorStrokePresentation = {
     color: optionalString(connector.appearance.stroke) ?? conditionStroke(condition),
-    width: boundedNumber(connector.appearance.strokeWidth, 1.75, 0.5, 8),
+    width: boundedNumber(connector.appearance.strokeWidth, 1.75, 0.5, 15),
     opacity: boundedNumber(connector.appearance.opacity, 1, 0, 1),
     dash: dashPattern(connector.appearance, markers.dashed),
+    ...(connector.appearance.animated === true ? { animated: true } : {}),
   };
   return {
     stroke,
-    cornerRadius: boundedNumber(connector.appearance.cornerRadius, 8, 0, 24),
+    cornerRadius: boundedNumber(connector.appearance.cornerRadius, 8, 0, 20),
     label: resolveConnectorLabelStyle(connector),
     sourceMarkers:
       markers.source.length > 0
         ? markers.source
-        : markerFromAppearance(connector.appearance.markerStart),
+        : markerFromAppearance(connector.appearance.markerStart, connector.appearance.markerStartFilled),
     targetMarkers:
       markers.target.length > 0
         ? markers.target
-        : markerFromAppearance(connector.appearance.markerEnd),
+        : markerFromAppearance(connector.appearance.markerEnd, connector.appearance.markerEndFilled),
   };
 }

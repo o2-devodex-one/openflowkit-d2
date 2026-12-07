@@ -7,10 +7,9 @@ import { openCanvas } from './helpers';
 test('icons, PNG and GIF export load under the production CSP @gate', async ({ page }) => {
   await openCanvas(page);
   await page.getByRole('toolbar', { name: 'Workspace', exact: true }).getByRole('button', { name: 'Diagram as code' }).click();
-  // One icon from each kind of source: bundled data: URLs (developer, tabler) and asset files (aws).
-  await page.getByRole('textbox', { name: 'Diagram source' }).fill('architecture\nWeb [tech/react] -> API [aws/lambda] -> Pay [tabler/brand-stripe]');
-  await page.keyboard.press('ControlOrMeta+Enter');
-  await expect.poll(async () => page.evaluate(() => (window as unknown as { __V2__: { getState(): { nodes: string[] } } }).__V2__.getState().nodes.length)).toBeGreaterThan(2);
+  // D2 WASM compiles under 'wasm-unsafe-eval' and icon/asset URLs respect CSP.
+  await page.getByRole('textbox', { name: 'D2 diagram source' }).fill('web -> api -> pay\nweb.shape: cloud\npay.shape: cylinder');
+  await expect.poll(async () => page.evaluate(() => (window as unknown as { __V2__: { getState(): { nodes: string[] } } }).__V2__.getState().nodes.length), { timeout: 15_000 }).toBeGreaterThan(2);
   await page.getByRole('button', { name: 'Close panel' }).click();
   await page.getByRole('button', { name: 'Export' }).click();
   const png = page.waitForEvent('download');

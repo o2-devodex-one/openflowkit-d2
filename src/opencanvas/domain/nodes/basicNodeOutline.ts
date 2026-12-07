@@ -268,6 +268,34 @@ function bracketPoints(size: Size2d): readonly Point2d[] {
   return ribbonPoints(centreline, Math.min(size.width, size.height) * 0.05);
 }
 
+/** A bowed tape/stored_data cylinder (concave left curve, convex right curve). */
+function storedDataPoints(size: Size2d): Point2d[] {
+  const inset = Math.min(20, size.width * 0.14);
+  const left = arcPoints(inset, size.height / 2, inset, size.height / 2, Math.PI * 0.5, Math.PI * 1.5, 10);
+  const right = arcPoints(size.width, size.height / 2, inset, size.height / 2, Math.PI * 1.5, Math.PI * 0.5, 10);
+  return [{ x: inset, y: 0 }, { x: size.width, y: 0 }, ...right.slice(1, -1), { x: size.width, y: size.height }, { x: inset, y: size.height }, ...left.slice(1, -1)];
+}
+
+/** A C4 person silhouette: rounded body card below a circular head. */
+function c4PersonPoints(size: Size2d): Point2d[] {
+  const w = size.width;
+  const h = size.height;
+  const r = Math.min(w * 0.16, h * 0.15);
+  const head = arcPoints(w * 0.5, r + 2, r, r, Math.PI * 0.65, Math.PI * 2.35, 16);
+  const bodyTop = r * 2 + 6;
+  return [
+    ...head,
+    { x: w * 0.9, y: bodyTop },
+    { x: w, y: bodyTop + 14 },
+    { x: w, y: h - 10 },
+    { x: w - 10, y: h },
+    { x: 10, y: h },
+    { x: 0, y: h - 10 },
+    { x: 0, y: bodyTop + 14 },
+    { x: w * 0.1, y: bodyTop },
+  ];
+}
+
 /** `cornerRadius` applies to rectangle/rounded only; undefined keeps the shape default. */
 export function basicNodeOutlinePoints(
   shape: BasicNodeShape, size: Size2d, customPath?: string, cornerRadius?: number
@@ -338,7 +366,12 @@ function computeBasicNodeOutlinePoints(
       { x: size.width * 0.25, y: size.height },
       { x: 0, y: size.height * 0.82 }];
   }
-  if (shape === 'actor') return actorPoints(size);
+  if (shape === 'actor' || shape === 'person') return actorPoints(size);
+  if (shape === 'c4-person') return c4PersonPoints(size);
+  if (shape === 'stored_data') return storedDataPoints(size);
+  if (shape === 'package') return norm(NORMALISED_OUTLINES.folder!, size);
+  if (shape === 'step') return norm(NORMALISED_OUTLINES.chevron!, size);
+  if (shape === 'callout') return norm(NORMALISED_OUTLINES['speech-bubble']!, size);
   if (shape === 'venn') return vennPoints(size);
   if (shape === 'pin') return pinPoints(size);
   if (shape === 'half-round') return halfRoundPoints(size);
@@ -355,7 +388,7 @@ function computeBasicNodeOutlinePoints(
   if (normalised) return norm(normalised, size);
   if (shape === 'capsule') return roundedRectanglePoints(size, size.height / 2);
   if (shape === 'rounded') return roundedRectanglePoints(size, cornerRadius ?? 12);
-  if (shape === 'rectangle' && cornerRadius) return roundedRectanglePoints(size, cornerRadius);
+  if ((shape === 'rectangle' || shape === 'square') && cornerRadius) return roundedRectanglePoints(size, cornerRadius);
   return [
     { x: 0, y: 0 },
     { x: size.width, y: 0 },

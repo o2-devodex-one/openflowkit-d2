@@ -602,16 +602,6 @@ describe('V2 modifier conventions', () => {
     expect(target.point.x).toBeCloseTo(200);
     expect(target.point.y).toBeCloseTo(0);
   });
-
-  it('the pen with ⇧ draws a straight line from where the stroke began', () => {
-    const { result, event, commit, toolRef } = setup();
-    toolRef.current = 'pen';
-    act(() => result.current.handlePointerDown(event(0, 0)));
-    act(() => result.current.handlePointerMove(shift(event(40, 30))));
-    act(() => result.current.handlePointerMove(shift(event(100, 20))));
-    act(() => result.current.handlePointerUp(shift(event(100, 20))));
-    expect(commit.mock.calls[0][0].node.content.points).toEqual([{ x: 0, y: 0 }, { x: 100, y: 20 }]);
-  });
 });
 
 // Figma: a click picks the whole group; a double-click enters it; once inside, clicks pick its members.
@@ -654,38 +644,5 @@ describe('enteredGroup', () => {
     expect(enteredGroup(page, ['b', 'e'])).toBeNull();
     expect(enteredGroup(page, ['d'])).toBeNull();
     expect(enteredGroup(page, [])).toBeNull();
-  });
-});
-
-describe('the comment tool', () => {
-  const click = (s: ReturnType<typeof setup>, x: number, y: number, target?: HTMLElement, button = 0) => {
-    act(() => s.result.current.handlePointerDown(s.event(x, y, target, button)));
-    act(() => s.result.current.handlePointerUp(s.event(x, y, target, button)));
-  };
-
-  it('a click on the canvas asks for a comment where it landed, and changes nothing else', () => {
-    const s = setup();
-    s.toolRef.current = 'comment';
-    click(s, 120, 80);
-    expect(s.onCommentClick).toHaveBeenCalledExactlyOnceWith({ x: 120, y: 80 });
-    expect(s.commit).not.toHaveBeenCalled();
-    expect(s.selectionRef.current.nodeIds).toEqual([]);
-  });
-
-  it('a drag, a press on a control in the canvas, Space-pan and a middle-button pan never start a comment', () => {
-    const s = setup();
-    s.toolRef.current = 'comment';
-    act(() => s.result.current.handlePointerDown(s.event(100, 100)));
-    act(() => s.result.current.handlePointerMove(s.event(130, 100)));
-    act(() => s.result.current.handlePointerUp(s.event(130, 100)));
-    const button = document.createElement('button');
-    s.section.append(button);
-    click(s, 100, 100, button);
-    s.spacePanRef.current = true;
-    click(s, 100, 100);
-    expect(s.updateCamera).not.toHaveBeenCalled();
-    s.spacePanRef.current = false;
-    click(s, 100, 100, undefined, 1);
-    expect(s.onCommentClick).not.toHaveBeenCalled();
   });
 });

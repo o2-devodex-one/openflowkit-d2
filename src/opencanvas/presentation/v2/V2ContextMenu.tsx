@@ -1,12 +1,17 @@
 import { useRef } from 'react';
 import { Menu, MenuItem, MenuSeparator, MenuSubmenu } from '../design-system';
-import type { ScenePage } from '../../domain/document/types';
+import type { SceneDocumentV1, ScenePage } from '../../domain/document/types';
 import type { DocumentCommand } from '../../domain/commands/types';
 import { buildStyleConnectorCommand } from '../../domain/commands/styleConnectors';
+import {
+  buildCreateAndLinkPageCommand,
+  buildSetNodePageLinkCommand,
+  resolveLinkedPage,
+} from '../../domain/nodes/nodeMetadata';
 import type { useV2EditActions } from './useV2EditActions';
+import { mintV2Id } from './v2Document';
 import { platformKeys } from './v2Shortcuts';
 
-/** The button that opened the menu (the selection bar's ⋯): the menu hangs off it, right-aligned, and flips above it. */
 interface MenuTrigger { readonly left: number; readonly top: number; readonly width: number; readonly height: number }
 
 export type ContextMenuTarget =
@@ -16,6 +21,7 @@ export type ContextMenuTarget =
 
 interface V2ContextMenuProps {
   readonly target: ContextMenuTarget | null;
+  readonly document?: SceneDocumentV1 | null;
   readonly page: ScenePage;
   readonly selectionCount: number;
   readonly selectedNodeId: string | null;
@@ -23,26 +29,10 @@ interface V2ContextMenuProps {
   readonly actions: ReturnType<typeof useV2EditActions>;
   readonly commit: (command: DocumentCommand) => void;
   readonly onEditLabel: () => void;
-  /** Opens the Inspect panel on the selection. */
-  readonly onInspect: () => void;
-  readonly onEditAsCode: (frameId: string) => void;
-  /** Selected nodes that carry an icon; drives "Remove icon". */
   readonly iconCount: number;
   readonly onRemoveIcons: () => void;
-  /** Set when the selection is one diagram frame whose icons can be toggled. */
-  readonly diagramIcons: { readonly on: boolean } | null;
-  readonly onToggleDiagramIcons: () => void;
-  /** Set when the selection is a model placement; drives the C4 actions. */
-  readonly modelElement?: { readonly id: string; readonly name: string; readonly childView: boolean; readonly editable: boolean } | null;
-  /** Opens the model panel on the element's card, name ready to type. */
-  readonly onEditInModel?: () => void;
-  /** Map mode: the drawing cannot be edited, so a box or arrow offers only what Map can do. */
-  readonly inMap?: { readonly onShowOnCanvas?: () => void; readonly onCopyToCanvas?: () => void } | null;
-  readonly onDrillInto?: () => void;
-  readonly onUnplace?: () => void;
-  readonly onRemoveElement?: () => void;
   readonly onSelectAll: () => void;
-  /** Opens the export panel on the current selection, anchored at the menu. */
+  readonly onSelectPage?: (pageId: string) => void;
   readonly onExport: () => void;
   readonly onZoomToFit: () => void;
   readonly onZoomToSelection: () => void;
@@ -58,13 +48,14 @@ export function V2ContextMenu(props: V2ContextMenuProps): React.JSX.Element | nu
   const anchorRef = useRef<HTMLDivElement>(null);
   const { target, actions, readOnly } = props;
   if (!target) return null;
-  // A menu from the selection bar never covers the bar: a point anchor flipped up over it (U4-17).
   const trigger = target.kind === 'canvas' ? undefined : target.trigger;
   const many = props.selectionCount > 1;
   const edit = !readOnly;
-  const selectedFrame = target.kind === 'nodes' && props.selectionCount === 1
-    ? props.page.nodes.find((node) => node.id === props.selectedNodeId && node.kind === 'frame' && node.metadata.dsl && typeof node.metadata.dsl === 'object')
-    : undefined;
+  const singleNode = target.kind === 'nodes' && props.selectionCount === 1 && props.selectedNodeId
+    ? props.page.nodes.find((node) => node.id === props.selectedNodeId) ?? null
+    : null;
+  const linkedPage = singleNode && props.document ? resolveLinkedPage(props.document, singleNode) : null;
+
   return (
     <>
       <div ref={anchorRef} aria-hidden="true" style={{ position: 'fixed', pointerEvents: 'none',
@@ -82,41 +73,17 @@ export function V2ContextMenu(props: V2ContextMenuProps): React.JSX.Element | nu
             <MenuItem onSelect={props.onToggleGrid} checked={props.showGrid} keepOpen>Show grid</MenuItem>
             <MenuItem onSelect={props.onToggleSnap} checked={props.snapToGrid} keepOpen>Snap to grid</MenuItem>
           </>
-        ) : props.inMap ? (
-          <>
-            {/* A repo map's boxes are read from the code: there is no model to edit them in. */}
-            {props.modelElement?.editable ? <MenuItem onSelect={() => props.onEditInModel?.()}>Edit in model</MenuItem> : null}
-            {props.inMap.onShowOnCanvas ? <MenuItem onSelect={props.inMap.onShowOnCanvas}>Show on canvas</MenuItem> : null}
-            {props.inMap.onCopyToCanvas ? <MenuItem onSelect={props.inMap.onCopyToCanvas} shortcut={platformKeys('⇧M')}>Edit as drawing</MenuItem> : null}
-            <MenuItem onSelect={props.onZoomToSelection} shortcut={platformKeys('⇧2')}>Zoom to selection</MenuItem>
-            <MenuSeparator />
-            <MenuItem onSelect={props.onExport}>Export…</MenuItem>
-            {props.modelElement ? <>
-              <MenuSeparator />
-              <MenuItem onSelect={() => props.onRemoveElement?.()} shortcut={platformKeys('⌘⇧⌫')} disabled={!props.modelElement.editable} danger>Remove from model</MenuItem>
-            </> : null}
-          </>
         ) : target.kind === 'connector' ? (
           <>
             <MenuItem onSelect={props.onEditLabel} shortcut={platformKeys('↵')} disabled={!edit}>Edit label</MenuItem>
-            <MenuItem onSelect={props.onInspect} shortcut={platformKeys('⌥I')}>Inspect</MenuItem>
             <MenuSeparator />
-            <MenuSubmenu label="Path">
-                {(['orthogonal', 'direct', 'bezier'] as const).map((route) => (
-                  <MenuItem key={route} role="menuitemradio" disabled={!edit}
-                    checked={props.page.connectors.find((c) => c.id === target.id)?.route.kind === route}
-                    onSelect={() => { const c = buildStyleConnectorCommand(props.page, target.id, { route }); if (c) props.commit(c); }}>
-                    {route === 'orthogonal' ? 'Elbow' : route === 'direct' ? 'Straight' : 'Curve'}
-                  </MenuItem>
-                ))}
-            </MenuSubmenu>
             <MenuItem onSelect={() => { const c = buildStyleConnectorCommand(props.page, target.id, { reverse: true }); if (c) props.commit(c); }} disabled={!edit}>
               Reverse direction
             </MenuItem>
             <MenuSeparator />
             <MenuSubmenu label="Style">
-                <MenuItem onSelect={actions.copyStyle} shortcut={platformKeys('⌘⌥C')}>Copy style</MenuItem>
-                <MenuItem onSelect={actions.pasteStyle} shortcut={platformKeys('⌘⌥V')} disabled={!edit}>Paste style</MenuItem>
+              <MenuItem onSelect={actions.copyStyle} shortcut={platformKeys('⌘⌥C')}>Copy style</MenuItem>
+              <MenuItem onSelect={actions.pasteStyle} shortcut={platformKeys('⌘⌥V')} disabled={!edit}>Paste style</MenuItem>
             </MenuSubmenu>
             <MenuSeparator />
             <MenuItem onSelect={props.onExport}>Export…</MenuItem>
@@ -130,50 +97,57 @@ export function V2ContextMenu(props: V2ContextMenuProps): React.JSX.Element | nu
             <MenuItem onSelect={actions.duplicateSelection} shortcut={platformKeys('⌘D')} disabled={!edit}>Duplicate</MenuItem>
             <MenuSeparator />
             <MenuItem onSelect={props.onEditLabel} shortcut={platformKeys('↵')} disabled={!edit || many}>Edit label</MenuItem>
-            <MenuItem onSelect={props.onInspect} shortcut={platformKeys('⌥I')}>Inspect</MenuItem>
-            {selectedFrame ? <MenuItem onSelect={() => props.onEditAsCode(selectedFrame.id)} shortcut={platformKeys('⌥C')}>Edit as code</MenuItem> : null}
-            {props.diagramIcons ? (
-              <MenuItem onSelect={props.onToggleDiagramIcons} checked={props.diagramIcons.on} disabled={!edit}>Icons from labels</MenuItem>
-            ) : null}
             {props.iconCount > 0 ? (
               <MenuItem onSelect={props.onRemoveIcons} disabled={!edit}>{props.iconCount === 1 ? 'Remove icon' : `Remove ${props.iconCount} icons`}</MenuItem>
             ) : null}
-            {props.modelElement ? (
+            {singleNode && props.document && props.onSelectPage ? (
               <>
                 <MenuSeparator />
-                <MenuItem onSelect={() => props.onEditInModel?.()}>Edit in model</MenuItem>
-                {props.modelElement.childView ? (
-                  <MenuItem onSelect={() => props.onDrillInto?.()}>Open {props.modelElement.name} view</MenuItem>
-                ) : null}
-                <MenuItem onSelect={() => props.onUnplace?.()} disabled={!edit || many}>Unplace from this view</MenuItem>
-                <MenuItem onSelect={() => props.onRemoveElement?.()} shortcut={platformKeys('⌘⇧⌫')} disabled={!props.modelElement.editable} danger>Remove from model</MenuItem>
+                {linkedPage ? (
+                  <>
+                    <MenuItem onSelect={() => props.onSelectPage!(linkedPage.id)}>Go to Page: {linkedPage.name}</MenuItem>
+                    <MenuItem disabled={!edit} onSelect={() => {
+                      const cmd = buildSetNodePageLinkCommand(props.page, singleNode.id, null);
+                      if (cmd) props.commit(cmd);
+                    }}>Remove page link</MenuItem>
+                  </>
+                ) : (
+                  <MenuItem disabled={!edit} onSelect={() => {
+                    const label = typeof singleNode.content.label === 'string' && singleNode.content.label.trim()
+                      ? singleNode.content.label.trim()
+                      : 'Linked page';
+                    const newId = mintV2Id('page');
+                    const cmd = buildCreateAndLinkPageCommand(props.document!, props.page.id, singleNode.id, newId, `${label} (${props.document!.pages.length + 1})`);
+                    if (cmd) props.commit(cmd);
+                  }}>Create &amp; link new Page</MenuItem>
+                )}
               </>
             ) : null}
             <MenuSubmenu label="Style">
-                <MenuItem onSelect={actions.copyStyle} shortcut={platformKeys('⌘⌥C')}>Copy style</MenuItem>
-                <MenuItem onSelect={actions.pasteStyle} shortcut={platformKeys('⌘⌥V')} disabled={!edit}>Paste style</MenuItem>
+              <MenuItem onSelect={actions.copyStyle} shortcut={platformKeys('⌘⌥C')}>Copy style</MenuItem>
+              <MenuItem onSelect={actions.pasteStyle} shortcut={platformKeys('⌘⌥V')} disabled={!edit}>Paste style</MenuItem>
             </MenuSubmenu>
             <MenuSeparator />
             <MenuSubmenu label="Reorder">
-                <MenuItem onSelect={() => actions.reorderSelection('front')} shortcut={platformKeys('⌘⌥]')} disabled={!edit}>Bring to front</MenuItem>
-                <MenuItem onSelect={() => actions.reorderSelection('forward')} shortcut={platformKeys('⌘]')} disabled={!edit}>Bring forward</MenuItem>
-                <MenuItem onSelect={() => actions.reorderSelection('backward')} shortcut={platformKeys('⌘[')} disabled={!edit}>Send backward</MenuItem>
-                <MenuItem onSelect={() => actions.reorderSelection('back')} shortcut={platformKeys('⌘⌥[')} disabled={!edit}>Send to back</MenuItem>
+              <MenuItem onSelect={() => actions.reorderSelection('front')} shortcut={platformKeys('⌘⌥]')} disabled={!edit}>Bring to front</MenuItem>
+              <MenuItem onSelect={() => actions.reorderSelection('forward')} shortcut={platformKeys('⌘]')} disabled={!edit}>Bring forward</MenuItem>
+              <MenuItem onSelect={() => actions.reorderSelection('backward')} shortcut={platformKeys('⌘[')} disabled={!edit}>Send backward</MenuItem>
+              <MenuItem onSelect={() => actions.reorderSelection('back')} shortcut={platformKeys('⌘⌥[')} disabled={!edit}>Send to back</MenuItem>
             </MenuSubmenu>
             <MenuSubmenu label="Transform">
-                <MenuItem onSelect={() => actions.flipSelection('horizontal')} shortcut={many ? platformKeys('⇧H') : undefined} disabled={!edit}>Flip horizontal</MenuItem>
-                <MenuItem onSelect={() => actions.flipSelection('vertical')} shortcut={many ? platformKeys('⇧V') : undefined} disabled={!edit}>Flip vertical</MenuItem>
-                {many ? <>
-                  {(['left', 'center-x', 'right', 'top', 'center-y', 'bottom'] as const).map((mode, index) =>
-                    <MenuItem key={mode} onSelect={() => actions.alignSelection(mode)} disabled={!edit}>
-                      {['Align left', 'Align centre', 'Align right', 'Align top', 'Align middle', 'Align bottom'][index]}
-                    </MenuItem>)}
-                  <MenuItem onSelect={() => actions.distributeSelection('horizontal')} disabled={!edit || props.selectionCount < 3}>Distribute horizontally</MenuItem>
-                  <MenuItem onSelect={() => actions.distributeSelection('vertical')} disabled={!edit || props.selectionCount < 3}>Distribute vertically</MenuItem>
-                </> : null}
+              <MenuItem onSelect={() => actions.flipSelection('horizontal')} shortcut={many ? platformKeys('⇧H') : undefined} disabled={!edit}>Flip horizontal</MenuItem>
+              <MenuItem onSelect={() => actions.flipSelection('vertical')} shortcut={many ? platformKeys('⇧V') : undefined} disabled={!edit}>Flip vertical</MenuItem>
+              {many ? <>
+                {(['left', 'center-x', 'right', 'top', 'center-y', 'bottom'] as const).map((mode, index) =>
+                  <MenuItem key={mode} onSelect={() => actions.alignSelection(mode)} disabled={!edit}>
+                    {['Align left', 'Align centre', 'Align right', 'Align top', 'Align middle', 'Align bottom'][index]}
+                  </MenuItem>)}
+                <MenuItem onSelect={() => actions.distributeSelection('horizontal')} disabled={!edit || props.selectionCount < 3}>Distribute horizontally</MenuItem>
+                <MenuItem onSelect={() => actions.distributeSelection('vertical')} disabled={!edit || props.selectionCount < 3}>Distribute vertically</MenuItem>
+              </> : null}
             </MenuSubmenu>
             {many ? <MenuItem onSelect={actions.groupSelection} shortcut={platformKeys('⌘G')} disabled={!edit}>Group</MenuItem> : null}
-            <MenuItem onSelect={actions.wrapInSection} shortcut={platformKeys('⌘⌥G')} disabled={!edit}>Wrap in section</MenuItem>
+            <MenuItem onSelect={actions.wrapInSection} shortcut={platformKeys('⌘⌥G')} disabled={!edit}>Wrap in container</MenuItem>
             {actions.canUngroup() ? <MenuItem onSelect={actions.ungroupSelection} shortcut={platformKeys('⌘⇧G')} disabled={!edit}>Ungroup</MenuItem> : null}
             <MenuSeparator />
             <MenuItem onSelect={props.onExport}>Export…</MenuItem>

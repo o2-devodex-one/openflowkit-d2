@@ -12,7 +12,7 @@ import { buildInsertConnectorCommand, buildInsertShapeCommand, buildQuickCreateC
 import { simplifyStroke, strokeBounds } from '../../domain/nodes/strokeGeometry';
 import { buildNodeWorldMatrices, nodeWorldBounds } from '../../domain/scene/worldGeometry';
 import { clearance, panToUncover } from './map/mapMode';
-import { CONNECTOR_ROUTE } from './v2ToolCatalog';
+import { CONNECTOR_D2_SPEC, CONNECTOR_ROUTE } from './v2ToolCatalog';
 import { SQUARE_SIZE, type V2ConnectOperation, type V2EraseOperation, type V2InkOperation, type V2PointerOptions } from './v2PointerCore';
 
 /** A shape tool's click (default size centred on `centre`) or drag (`box`): one step, selected, tool back to select. */
@@ -38,7 +38,7 @@ export function connectNodes(opts: V2PointerOptions, page: ScenePage, sourceNode
   const id = opts.mintId('connector');
   const command = buildInsertConnectorCommand(page, {
     id, source: { nodeId: sourceNodeId }, target: { nodeId: targetNodeId },
-    route: connectorRoute(opts), appearance: connectorAppearance(opts),
+    route: connectorRoute(opts), appearance: connectorAppearance(opts), semantics: connectorSemantics(opts),
   });
   opts.commit(opts.extendConnectorCommand?.(command, sourceNodeId, targetNodeId) ?? command);
   opts.applySelection(clearSelection());
@@ -53,7 +53,17 @@ export function stickyAppearance(options: V2PointerOptions, shape: V2ShapeKind):
 // The picked connector tool decides the route; sticky style carries the rest,
 // and every new connector points at its target.
 export function connectorAppearance(options: V2PointerOptions): JsonObject {
-  return { ...options.stylePresetsRef?.current.connector, markerEnd: 'arrow' };
+  const spec = CONNECTOR_D2_SPEC[options.toolConfigRef.current.connector];
+  return {
+    ...options.stylePresetsRef?.current.connector,
+    markerStart: spec.markerStart,
+    markerEnd: spec.markerEnd,
+  };
+}
+
+export function connectorSemantics(options: V2PointerOptions): JsonObject {
+  const spec = CONNECTOR_D2_SPEC[options.toolConfigRef.current.connector];
+  return { d2Op: spec.op };
 }
 
 export function connectorRoute(options: V2PointerOptions): ConnectorRouteKind {

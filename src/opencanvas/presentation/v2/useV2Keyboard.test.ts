@@ -3,7 +3,7 @@ import type { KeyboardEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { composing, keyOwnedByTarget, useV2Keyboard } from './useV2Keyboard';
 
-function setup(onTypeToEdit = vi.fn(() => true), tool: string = 'select', onCommentHere?: () => boolean) {
+function setup(onTypeToEdit = vi.fn(() => true), tool: string = 'select') {
   const onToolChange = vi.fn();
   const onFitView = vi.fn();
   const onResetZoom = vi.fn();
@@ -11,30 +11,27 @@ function setup(onTypeToEdit = vi.fn(() => true), tool: string = 'select', onComm
   const onSpacePan = vi.fn();
   const onReorder = vi.fn();
   const onToggleLock = vi.fn();
-  const onToggleInspect = vi.fn();
   const onToggleIcons = vi.fn();
   const onFind = vi.fn();
-  const onToggleMap = vi.fn(() => true);
-  const onToggleAgent = vi.fn();
   const onToggleCode = vi.fn();
   const onEditPrimary = vi.fn();
   const onPasteKey = vi.fn();
-  const insert = { onInsertFrame: vi.fn(), onInsertSticky: vi.fn(), onToggleMore: vi.fn() };
+  const insert = { onToggleMore: vi.fn() };
   const clipboard = { onGroup: vi.fn(), onUngroup: vi.fn(), onWrapInSection: vi.fn(), onCut: vi.fn(), onCopy: vi.fn(), onCopyStyle: vi.fn(), onPasteStyle: vi.fn() };
   const arrange = { onAlign: vi.fn(), onDistribute: vi.fn(), onFlip: vi.fn(), onZoomToSelection: vi.fn(), onTextStyle: vi.fn() };
   const { result } = renderHook(() => useV2Keyboard({
     onReorder, onToggleLock, ...clipboard, ...arrange, ...insert,
-    toolRef: { current: tool as never }, ...(onCommentHere ? { onCommentHere } : {}), editingRef: { current: false }, onToolChange,
-    onUndo: vi.fn(), onRedo: vi.fn(), onDelete: vi.fn(), onDuplicate: vi.fn(), onEditPrimary, onPasteKey, onRemoveFromModel: vi.fn(),
-    onNudge: vi.fn(), onEscapePanel: () => false, onToggleEmoji: () => undefined, onInsertImage: () => undefined, onCancelGesture: () => false, onClearSelection: vi.fn(), onSelectAll: vi.fn(),
-    onFitView, onZoomStep, onResetZoom, onToggleTree: vi.fn(), onToggleIcons, onToggleInspect, onToggleMap, onFind,
-    onToggleAgent, onToggleCode, onToggleModel: vi.fn(), onSpacePan, onTypeToEdit,
+    toolRef: { current: tool as never }, editingRef: { current: false }, onToolChange,
+    onUndo: vi.fn(), onRedo: vi.fn(), onDelete: vi.fn(), onDuplicate: vi.fn(), onEditPrimary, onPasteKey,
+    onNudge: vi.fn(), onEscapePanel: () => false, onCancelGesture: () => false, onClearSelection: vi.fn(), onSelectAll: vi.fn(),
+    onFitView, onZoomStep, onResetZoom, onToggleTree: vi.fn(), onToggleIcons, onFind,
+    onToggleCode, onSpacePan, onTypeToEdit,
   }));
   const key = (init: Partial<KeyboardEvent<HTMLElement>>) => result.current({
     key: 'q', target: document.createElement('section'), preventDefault: vi.fn(),
     ...init,
   } as unknown as KeyboardEvent<HTMLElement>);
-  return { key, ...insert, onToggleAgent, onToggleCode, onEditPrimary, onPasteKey, onFind, onToggleMap, onToggleInspect, onToggleIcons, onToolChange, onTypeToEdit, onFitView, onResetZoom, onZoomStep, onSpacePan, onReorder, onToggleLock, ...clipboard, ...arrange };
+  return { key, ...insert, onToggleCode, onEditPrimary, onPasteKey, onFind, onToggleIcons, onToolChange, onTypeToEdit, onFitView, onResetZoom, onZoomStep, onSpacePan, onReorder, onToggleLock, ...clipboard, ...arrange };
 }
 
 describe('useV2Keyboard type-to-edit', () => {
@@ -66,47 +63,10 @@ describe('useV2Keyboard type-to-edit', () => {
   });
 });
 
-describe('useV2Keyboard inspect', () => {
-  it('⌥I toggles Inspect even with a selection, and never types or opens icons', () => {
-    const { key, onToggleInspect, onToggleIcons, onTypeToEdit } = setup();
-    // macOS reports ⌥I as a dead key; the physical code is what we match.
-    key({ key: 'Dead', code: 'KeyI', altKey: true });
-    expect(onToggleInspect).toHaveBeenCalledOnce();
-    expect(onToggleIcons).not.toHaveBeenCalled();
-    expect(onTypeToEdit).not.toHaveBeenCalled();
-  });
-});
-
-describe('useV2Keyboard map', () => {
-  it('M toggles Map before type-to-edit on a model page; ⌥M stays the Model panel', () => {
-    const { key, onToggleMap, onTypeToEdit } = setup();
-    key({ key: 'm' });
-    expect(onToggleMap).toHaveBeenCalledOnce();
-    expect(onTypeToEdit).not.toHaveBeenCalled();
-    key({ key: 'M', shiftKey: true });
-    key({ key: 'm', metaKey: true });
-    key({ key: 'Dead', code: 'KeyM', altKey: true });
-    expect(onToggleMap).toHaveBeenCalledOnce();
-  });
-
-  it('M is an ordinary key on a page without a model', () => {
-    const none = setup();
-    none.onToggleMap.mockReturnValue(false);
-    none.key({ key: 'm' });
-    expect(none.onTypeToEdit).toHaveBeenCalledWith('m');
-  });
-});
-
 describe('useV2Keyboard insert', () => {
-  it('K arms the laser, F adds a frame, N a sticky note, ⇧S opens More', () => {
-    const { key, onToolChange, onInsertFrame, onInsertSticky, onToggleMore } = setup(vi.fn(() => false));
-    key({ key: 'k' });
-    expect(onToolChange).toHaveBeenCalledWith('laser');
-    key({ key: 'f' });
-    key({ key: 'n' });
+  it('⇧S opens D2 Objects flyout', () => {
+    const { key, onToggleMore } = setup(vi.fn(() => false));
     key({ key: 'S', code: 'KeyS', shiftKey: true });
-    expect(onInsertFrame).toHaveBeenCalledOnce();
-    expect(onInsertSticky).toHaveBeenCalledOnce();
     expect(onToggleMore).toHaveBeenCalledOnce();
   });
 });
@@ -139,7 +99,7 @@ describe('useV2Keyboard camera', () => {
 
   it('every key it handles is kept from the page, so a panel it opens never receives the letter', () => {
     const { key } = setup(vi.fn(() => false));
-    for (const letter of ['i', 'e', 'n', 'f', 'l', 'r', 'v']) {
+    for (const letter of ['i', 'r', 'o', 'a', 't', 'v']) {
       const preventDefault = vi.fn();
       key({ key: letter, preventDefault });
       expect(preventDefault, letter).toHaveBeenCalled();
@@ -237,29 +197,21 @@ function key(t: ReturnType<typeof setup>, init: Partial<KeyboardEvent<HTMLElemen
 }
 
 describe('useV2Keyboard find', () => {
-  it('⌘F and Ctrl+F open the find bar and keep the browser out of it; a bare F still adds a frame', () => {
-    const { key, onFind, onInsertFrame } = setup(vi.fn(() => false));
+  it('⌘F and Ctrl+F open the find bar and keep the browser out of it', () => {
+    const { key, onFind } = setup(vi.fn(() => false));
     const preventDefault = vi.fn();
     key({ key: 'f', metaKey: true, preventDefault });
     key({ key: 'f', ctrlKey: true });
     expect(onFind).toHaveBeenCalledTimes(2);
     expect(preventDefault).toHaveBeenCalledOnce();
-    expect(onInsertFrame).not.toHaveBeenCalled();
-    key({ key: 'f' });
-    expect(onFind).toHaveBeenCalledTimes(2);
-    expect(onInsertFrame).toHaveBeenCalledOnce();
   });
 });
 
-describe('useV2Keyboard assistant toggle', () => {
-  it('⌘J toggles the assistant even from a text field, and only with that exact chord', () => {
-    const { key, onToggleAgent } = setup();
-    key({ key: 'j', metaKey: true, target: document.createElement('textarea') });
-    key({ key: 'J', ctrlKey: true });
-    expect(onToggleAgent).toHaveBeenCalledTimes(2);
-    key({ key: 'j', metaKey: true, shiftKey: true });
-    key({ key: 'j', target: document.createElement('textarea') });
-    expect(onToggleAgent).toHaveBeenCalledTimes(2);
+describe('useV2Keyboard code toggle', () => {
+  it('⌥C toggles Diagram as code', () => {
+    const { key, onToggleCode } = setup(vi.fn(() => false));
+    key({ key: 'Dead', code: 'KeyC', altKey: true });
+    expect(onToggleCode).toHaveBeenCalledOnce();
   });
 });
 
@@ -282,36 +234,6 @@ describe('keyOwnedByTarget', () => {
     expect(keyOwnedByTarget(event(document.createElement('section')))).toBe(false);
     // Escape is never a control's: it still closes what is open.
     expect(keyOwnedByTarget(event(button, { key: 'Escape' }))).toBe(false);
-  });
-});
-
-describe('useV2Keyboard comment tool', () => {
-  it('bare C arms the comment tool; ⌘C still copies and ⇧C does not', () => {
-    const { key, onToolChange, onCopy } = setup(vi.fn(() => false));
-    key({ key: 'c' });
-    expect(onToolChange).toHaveBeenCalledExactlyOnceWith('comment');
-    key({ key: 'c', metaKey: true });
-    expect(onCopy).toHaveBeenCalledOnce();
-    expect(onToolChange).toHaveBeenCalledOnce();
-    key({ key: 'C', shiftKey: true });
-    expect(onToolChange).toHaveBeenCalledOnce();
-  });
-
-  it('Enter with the comment tool places a thread from the keyboard and edits nothing', () => {
-    const place = vi.fn(() => true);
-    const { key, onEditPrimary } = setup(vi.fn(() => false), 'comment', place);
-    key({ key: 'Enter' });
-    expect(place).toHaveBeenCalledOnce();
-    expect(onEditPrimary).not.toHaveBeenCalled();
-  });
-
-  it('Enter falls through to editing when nothing could be placed, and with any other tool', () => {
-    const { key, onEditPrimary } = setup(vi.fn(() => false), 'comment', () => false);
-    key({ key: 'Enter' });
-    expect(onEditPrimary).toHaveBeenCalledWith('enter');
-    const other = setup(vi.fn(() => false), 'select', vi.fn(() => true));
-    other.key({ key: 'Enter' });
-    expect(other.onEditPrimary).toHaveBeenCalledWith('enter');
   });
 });
 

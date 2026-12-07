@@ -49,9 +49,9 @@ export function HomeNews(): React.JSX.Element {
   </>;
 }
 
-/** The first run: pick a way in, map a repo, or start from a template. */
-export function HomeFirstRun({ repoField, templateGrid, onStart }: {
-  readonly repoField: ReactNode; readonly templateGrid: ReactNode; readonly onStart: (intent?: V2StartIntent) => void;
+/** The first run: pick a way in or start from a template. */
+export function HomeFirstRun({ templateGrid, onStart }: {
+  readonly templateGrid: ReactNode; readonly onStart: (intent?: V2StartIntent) => void;
 }): React.JSX.Element {
   return <>
     <p className="ofk-home-lede">Pick a way in, or drop a file anywhere to import it. No account needed: your diagrams stay on your device, and basic usage stats can be turned off in Settings.</p>
@@ -61,10 +61,6 @@ export function HomeFirstRun({ repoField, templateGrid, onStart }: {
           <StartCard key={kind} kind={kind} title={title} text={text} onStart={() => onStart(intent)} />
         ))}
       </ul>
-    </section>
-    <section className="ofk-home-section ofk-home-map" aria-labelledby="ofk-home-map">
-      <h2 id="ofk-home-map" className="ofk-home-section-title">Or map a GitHub repo</h2>
-      {repoField}
     </section>
     <section className="ofk-home-section" aria-labelledby="ofk-home-templates">
       <h2 id="ofk-home-templates" className="ofk-home-section-title">Or start from a template</h2>

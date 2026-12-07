@@ -12,6 +12,7 @@ import {
 } from '../../application/active-document/productionPages';
 import type { DocumentCommand } from '../../domain/commands/types';
 import type { SceneDocumentV1, ScenePage } from '../../domain/document/types';
+import { buildCleanBrokenPageLinksCommands } from '../../domain/nodes/nodeMetadata';
 import type { ToastItem } from '../design-system';
 
 interface V2PagesOptions {
@@ -77,7 +78,17 @@ export function useV2Pages(options: V2PagesOptions) {
     const removed = document.pages[index];
     const name = removed?.name ?? 'page';
     const afterDelete = contentRevision() + 1;
-    run(() => buildProductionRemovePageCommand(document, targetId), () => `Deleted ${name}.`);
+    run(() => {
+      const removeCmd = buildProductionRemovePageCommand(document, targetId);
+      const cleanupCmds = buildCleanBrokenPageLinksCommands(document, targetId);
+      if (cleanupCmds.length === 0) return removeCmd;
+      return {
+        kind: 'batch',
+        id: `remove-page:${targetId}`,
+        label: `Delete ${name}`,
+        commands: [removeCmd, ...cleanupCmds],
+      };
+    }, () => `Deleted ${name}.`);
     if (pageId === targetId && next) onSelect(next.id);
     if (removed && document.pages.length > 1 && (removed.nodes.length > 0 || removed.connectors.length > 0)) {
       toast({ id: `page-removed-${targetId}`, title: `Deleted ${name}`, action: { label: 'Undo', onClick: () => { if (contentRevision() !== afterDelete) return; undo(); onSelect(targetId); } } });

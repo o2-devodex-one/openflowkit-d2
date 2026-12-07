@@ -35,10 +35,15 @@ export interface NodeStyle {
   readonly stroke: string;
   readonly strokeWidth: number;
   readonly strokeStyle: NodeStrokeStyle;
+  readonly strokeDash: number;
   readonly dash: readonly number[];
   readonly cornerRadius: number;
   readonly opacity: number;
   readonly shadow: boolean;
+  readonly fillPattern: 'none' | 'dots' | 'lines' | 'grain';
+  readonly is3d: boolean;
+  readonly multiple: boolean;
+  readonly doubleBorder: boolean;
   readonly textColor: string;
   /** Ink for descriptions, kind tags and legends when the node is a dark-canvas wash; otherwise undefined (the palette's own). */
   readonly subTextColor?: string;
@@ -47,6 +52,7 @@ export interface NodeStyle {
   readonly fontWeight: FontWeight;
   readonly fontStyle: 'normal' | 'italic';
   readonly textDecoration: TextDecoration;
+  readonly textTransform: 'none' | 'uppercase' | 'lowercase' | 'title';
   readonly textAlign: TextAlign;
   readonly textVerticalAlign: TextVerticalAlign;
   /** Multiplier of fontSize. */
@@ -57,9 +63,10 @@ export interface NodeStyle {
 }
 
 export const STYLE_LIMITS = {
-  strokeWidth: { min: 0, max: 24 },
-  cornerRadius: { min: 0, max: 64 },
-  fontSize: { min: 8, max: 96 },
+  strokeWidth: { min: 0, max: 15 },
+  strokeDash: { min: 0, max: 10 },
+  cornerRadius: { min: 0, max: 20 },
+  fontSize: { min: 8, max: 100 },
   lineHeight: { min: 1, max: 2 },
   letterSpacing: { min: -0.05, max: 0.2 },
   textPadding: { min: 0, max: 32 },
@@ -254,10 +261,15 @@ function computeNodeStyle(node: SceneNode, canvasColor?: string): NodeStyle {
     stroke: paint(a.stroke, defaults.stroke),
     strokeWidth,
     strokeStyle: stroke.style,
+    strokeDash: clampNumber(a.strokeDash, STYLE_LIMITS.strokeDash, stroke.style === 'dashed' ? 5 : stroke.style === 'dotted' ? 2 : 0),
     dash: strokeWidth > 0 ? stroke.dash : [],
     cornerRadius: clampNumber(a.cornerRadius, STYLE_LIMITS.cornerRadius, defaults.cornerRadius),
     opacity,
     shadow: a.shadow === true,
+    fillPattern: oneOf(a.fillPattern, ['none', 'dots', 'lines', 'grain'] as const, 'none'),
+    is3d: a.is3d === true,
+    multiple: a.multiple === true,
+    doubleBorder: a.doubleBorder === true,
     textColor,
     ...(darkWash && explicitTextColor === undefined ? { subTextColor: WASH_SUB_INK }
       : darkFill ? { subTextColor: mixHex(textColor, fill, 0.28) } : {}),
@@ -267,6 +279,7 @@ function computeNodeStyle(node: SceneNode, canvasColor?: string): NodeStyle {
     fontWeight: fontWeightValue(a.fontWeight, defaults.fontWeight),
     fontStyle: oneOf(a.fontStyle, ['normal', 'italic'], text ? oneOf(c.fontStyle, ['normal', 'italic'], 'normal') : 'normal'),
     textDecoration: oneOf<TextDecoration>(a.textDecoration, ['none', 'underline', 'line-through'], 'none'),
+    textTransform: oneOf(a.textTransform, ['none', 'uppercase', 'lowercase', 'title'] as const, 'none'),
     textAlign: oneOf<TextAlign>(a.textAlign, ['start', 'center', 'end'], defaults.textAlign),
     textVerticalAlign: oneOf<TextVerticalAlign>(a.textVerticalAlign, ['top', 'middle', 'bottom'], defaults.textVerticalAlign),
     lineHeight: clampNumber(a.lineHeight, STYLE_LIMITS.lineHeight, 1.2),

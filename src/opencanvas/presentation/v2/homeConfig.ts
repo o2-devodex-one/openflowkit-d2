@@ -18,10 +18,8 @@ export const templateFit = ({ naturalWidth, naturalHeight }: HTMLImageElement): 
 };
 
 export const STARTS: readonly { kind: StartKind; title: string; chip: string; hint: string; text: string; intent?: V2StartIntent }[] = [
-  { kind: 'blank', title: 'Blank canvas', chip: 'Blank canvas', hint: 'Draw by hand', text: 'Shapes, arrows and text, by hand.' },
-  { kind: 'assistant', title: 'Describe it to AI', chip: 'Ask AI', hint: 'Describe it in words', text: 'Say what you need; review before it lands.', intent: { start: 'assistant' } },
-  { kind: 'code', title: 'Paste code or Mermaid', chip: 'From code', hint: 'Mermaid, D2, Structurizr', text: 'Text in, diagram out. D2 and Structurizr too.', intent: { start: 'code' } },
-  { kind: 'agent', title: 'Connect your agent', chip: 'Connect agent', hint: 'Claude Code, Cursor', text: 'Claude Code or Cursor draws here over MCP.', intent: { start: 'agent' } },
+  { kind: 'blank', title: 'Blank canvas', chip: 'Blank canvas', hint: 'Draw by hand', text: 'D2 shapes, arrows and text, by hand.' },
+  { kind: 'code', title: 'Write D2 code', chip: 'From D2 code', hint: 'Live D2 sync', text: 'D2 text in, live diagram out — synced both ways.', intent: { start: 'code' } },
 ];
 export const NEWS_DATE = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' });
 export const VIEWS: readonly { view: HomeView; title: string; icon: IconComponent }[] = [

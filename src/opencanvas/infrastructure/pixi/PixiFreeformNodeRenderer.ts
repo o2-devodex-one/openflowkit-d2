@@ -54,28 +54,60 @@ function drawTextNode(
   node: SceneNode, matrix: Matrix2d, graphics: Graphics, visual: PixiFreeformNodeVisual, canvasColor: string
 ): PixiFreeformNodeDrawResult {
   const style = resolveNodeStyle(node, canvasColor);
-  const fill = pixiPaintColor(style.fill, 0xffffff);
-  const stroke = pixiPaintColor(style.stroke, 0x94a3b8);
-  if (fill.alpha > 0 || (stroke.alpha > 0 && style.strokeWidth > 0)) {
+  const textKind = typeof node.content.d2TextKind === 'string' ? node.content.d2TextKind : 'text';
+  const isSpecialBlock = textKind === 'markdown' || textKind === 'code' || textKind === 'latex';
+  const fill = pixiPaintColor(style.fill, isSpecialBlock ? (textKind === 'code' ? 0x1e293b : 0xf8fafc) : 0xffffff);
+  const stroke = pixiPaintColor(style.stroke, isSpecialBlock ? 0x94a3b8 : 0x94a3b8);
+  if (isSpecialBlock) {
+    const cardFill = textKind === 'code' ? 0x0f172a : fill.alpha > 0 ? fill.color : 0xf8fafc;
+    const cardStroke = textKind === 'code' ? 0x334155 : stroke.alpha > 0 ? stroke.color : 0xcbd5e1;
+    drawPixiNodeOutline(graphics, 'rounded', node.size, matrix, undefined, Math.max(8, style.cornerRadius));
+    graphics.fill({ color: cardFill, alpha: style.opacity }).stroke({ color: cardStroke, width: 1.25, alpha: style.opacity });
+  } else if (fill.alpha > 0 || (stroke.alpha > 0 && style.strokeWidth > 0)) {
     drawPixiNodeOutline(graphics, 'rectangle', node.size, matrix, undefined, style.cornerRadius);
     graphics.fill({ color: fill.color, alpha: fill.alpha * style.opacity });
     if (style.strokeWidth > 0) graphics.stroke({ color: stroke.color, width: style.strokeWidth, alpha: stroke.alpha * style.opacity });
   }
   const label = new Container();
   label.alpha = style.opacity;
-  const pad = style.textPadding;
+  const pad = isSpecialBlock ? 12 : style.textPadding;
   const wrap = Math.max(1, node.size.width - pad * 2);
-  const color = pixiPaintColor(style.textColor, visual.text).color;
-  const text = new Text({ text: typeof node.content.label === 'string' ? node.content.label : 'Text',
-    style: { ...pixiTextStyle(style, color, wrap), align: style.textAlign === 'start' ? 'left' : style.textAlign === 'end' ? 'right' : 'center' } });
-  const anchorX = style.textAlign === 'start' ? 0 : style.textAlign === 'end' ? 1 : 0.5;
-  const anchorY = style.textVerticalAlign === 'top' ? 0 : style.textVerticalAlign === 'bottom' ? 1 : 0.5;
-  text.anchor.set(anchorX, anchorY);
-  text.position.set(pad + anchorX * wrap, pad + anchorY * Math.max(1, node.size.height - pad * 2));
+  const defaultInk = textKind === 'code' ? 0xe2e8f0 : visual.text;
+  const color = pixiPaintColor(style.textColor, defaultInk).color;
+  const rawBody = typeof node.content.d2Source === 'string'
+    ? node.content.d2Source
+    : (typeof node.content.label === 'string' ? node.content.label : 'Text');
+  const transformed = style.textTransform === 'uppercase' ? rawBody.toUpperCase()
+    : style.textTransform === 'lowercase' ? rawBody.toLowerCase()
+      : style.textTransform === 'title' ? rawBody.replace(/\b\w/g, (c) => c.toUpperCase())
+        : rawBody;
+  const effectiveStyle = textKind === 'code' ? { ...style, fontFamily: 'mono' as const, fontSize: Math.min(style.fontSize, 13) } : style;
+  const text = new Text({
+    text: transformed,
+    style: {
+      ...pixiTextStyle(effectiveStyle, color, wrap),
+      align: isSpecialBlock ? 'left' : style.textAlign === 'start' ? 'left' : style.textAlign === 'end' ? 'right' : 'center',
+    },
+  });
+  if (isSpecialBlock) {
+    const badgeLabel = textKind === 'code'
+      ? (typeof node.content.codeLang === 'string' && node.content.codeLang ? node.content.codeLang.toUpperCase() : 'CODE')
+      : textKind === 'latex' ? 'TeX' : 'MD';
+    const badge = createPixiText(badgeLabel, { size: 9, weight: '700', fill: textKind === 'code' ? 0x38bdf8 : 0x64748b, family: 'monospace' });
+    badge.position.set(pad, 6);
+    label.addChild(badge);
+    text.anchor.set(0, 0);
+    text.position.set(pad, 22);
+  } else {
+    const anchorX = style.textAlign === 'start' ? 0 : style.textAlign === 'end' ? 1 : 0.5;
+    const anchorY = style.textVerticalAlign === 'top' ? 0 : style.textVerticalAlign === 'bottom' ? 1 : 0.5;
+    text.anchor.set(anchorX, anchorY);
+    text.position.set(pad + anchorX * wrap, pad + anchorY * Math.max(1, node.size.height - pad * 2));
+  }
   label.addChild(text);
-  decoratePixiText(label, text, style, color);
+  decoratePixiText(label, text, effectiveStyle, color);
   applyPixiNodeMatrix(label, matrix);
-  return { label, debug: { id: node.id, kind: 'text', shape: 'text', fill: fill.color,
+  return { label, debug: { id: node.id, kind: 'text', shape: textKind, fill: fill.color,
     stroke: stroke.color, textColor: color, mediaState: 'none' } };
 }
 

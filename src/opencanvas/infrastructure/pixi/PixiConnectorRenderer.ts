@@ -94,12 +94,29 @@ function drawMarker(
       }
       break;
     }
-    case 'circle': {
+    case 'circle':
+    case 'circle-filled': {
       const center = offsetPoint(tip, outward, -5);
       graphics
         .circle(center.x, center.y, 4)
-        .fill({ color: surface })
+        .fill({ color: glyph === 'circle-filled' ? stroke.color : surface, alpha: glyph === 'circle-filled' ? stroke.opacity : 1 })
         .stroke({ color: stroke.color, width: stroke.width });
+      break;
+    }
+    case 'box-open':
+    case 'box-filled': {
+      const far = offsetPoint(tip, outward, -9);
+      const pts = [
+        offsetPoint(tip, normal, 4.5),
+        offsetPoint(tip, normal, -4.5),
+        offsetPoint(far, normal, -4.5),
+        offsetPoint(far, normal, 4.5),
+      ];
+      if (glyph === 'box-filled') {
+        graphics.poly(pts.flatMap((p) => [p.x, p.y])).fill({ color: stroke.color, alpha: stroke.opacity });
+      } else {
+        drawOpenPolygon(graphics, pts, stroke.color, stroke.width, surface);
+      }
       break;
     }
     case 'bar': {

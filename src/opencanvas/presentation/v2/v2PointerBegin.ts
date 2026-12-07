@@ -6,10 +6,9 @@ import { addToSelection, clearSelection, replaceSelection } from '../../applicat
 import { beginTransformOperation } from './pointerOperations';
 import { sideAnchor } from '../../domain/connectors/connectHandles';
 import { beginConnectorOperation } from './v2ConnectorOperations';
-import { buildNodeWorldMatrices } from '../../domain/scene/worldGeometry';
 import type { PixiRendererHost } from '../../infrastructure/pixi/PixiRendererHost';
 import {
-  enteredGroup, inkPreview, nodeCenterWorld, pickChartPoint, pickHandleNear, toolShape, type V2Operation, type V2PointerOptions,
+  enteredGroup, nodeCenterWorld, pickChartPoint, pickHandleNear, toolShape, type V2Operation, type V2PointerOptions,
 } from './v2PointerGestures';
 
 /**
@@ -24,10 +23,7 @@ export function beginOperation(
   if (tool === 'hand' || opts.spacePanRef.current || event.button === 1) {
     return { kind: 'pan', pointerId: event.pointerId, last: point };
   }
-  // The laser only points: V2LaserTrail draws it, the document never hears of it.
-  if (tool === 'laser') return null;
-  // A comment is placed on release, so a pinch's first finger, a long press or a drag never opens one (finishGesture).
-  if (tool === 'comment') return { kind: 'comment', pointerId: event.pointerId, start: point };
+  // No-op legacy ink/laser/comment branches removed; V2Tool only holds select, hand, shape, connector, text.
   if (opts.readOnlyRef.current) {
     const additive = event.shiftKey || event.metaKey || event.ctrlKey;
     const fromNode = opts.onNodeDrag && !additive ? host.pickNode(point) : null;
@@ -54,20 +50,7 @@ export function beginOperation(
       currentScreen: point,
     };
   }
-  if (tool === 'pen' || tool === 'highlighter') {
-    const world = host.screenToWorld(point);
-    host.setFreeformPreview(inkPreview(opts, tool, [world]));
-    return {
-      kind: 'ink', pointerId: event.pointerId, page, stroke: tool, points: [world],
-    };
-  }
-  if (tool === 'eraser') {
-    return {
-      kind: 'erase', pointerId: event.pointerId, page,
-      matrices: buildNodeWorldMatrices(page),
-      from: host.screenToWorld(point), removed: new Set(),
-    };
-  }
+  // D2-only tools: no freehand pen/highlighter/eraser strokes.
   if (tool === 'connector') {
     // Starts anywhere: over a shape binds that end, empty canvas leaves
     // it free (ADR-001), like Excalidraw and tldraw arrows.

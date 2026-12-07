@@ -165,7 +165,7 @@
     {
       "id": "canvas-comments",
       "name": "Comments on the canvas",
-      "status": "shipped",
+      "status": "absent",
       "evidence": "src/opencanvas/presentation/v2/V2Comments.tsx",
       "notes": "The comment tool (C) pins a thread with a click, or with Enter at the selected shape or the centre. Pins ride their shape (drag, turn) and move with Alt+Arrow; unsent text is kept per thread; deletes ask first (not undoable). Threads are document data; JSON exports carry them only with Include comments ticked, image exports never draw pins.",
       "page": "canvas-basics",
@@ -200,8 +200,9 @@
       "page": "shapes-and-connectors",
       "shortcuts": [
         "Rectangle",
-        "Ellipse",
+        "Oval",
         "Shapes",
+        "D2 Objects",
         "Place the armed shape at the centre"
       ]
     },
@@ -225,7 +226,7 @@
       "notes": "Click to place text; double-click a shape edits its label.",
       "page": "canvas-basics",
       "shortcuts": [
-        "Text"
+        "Text & Code"
       ]
     },
     {
@@ -267,7 +268,7 @@
       "notes": "Search over the shipped icon packs; the pick inserts an icon node.",
       "page": "insert-media",
       "shortcuts": [
-        "Icons and emoji"
+        "Icons"
       ]
     },
     {
@@ -383,13 +384,13 @@
       "notes": "Backspace deletes; on a model view it unplaces the element instead, keeping the model entry.",
       "page": "canvas-basics",
       "shortcuts": [
-        "Delete / unplace"
+        "Delete"
       ]
     },
     {
       "id": "remove-from-model",
       "name": "Remove from model",
-      "status": "shipped",
+      "status": "absent",
       "evidence": "src/opencanvas/presentation/v2/V2ModelPanel.tsx",
       "notes": "Deletes the model element itself; offered in the model panel and context menu.",
       "page": "architecture-c4",
@@ -429,7 +430,7 @@
       "page": "canvas-basics",
       "shortcuts": [
         "Group / ungroup",
-        "Wrap in a section"
+        "Wrap in a container"
       ]
     },
     {
@@ -773,7 +774,7 @@
     {
       "id": "architecture-model",
       "name": "Architecture model panel",
-      "status": "shipped",
+      "status": "absent",
       "evidence": "src/opencanvas/presentation/v2/V2ModelPanel.tsx",
       "notes": "Element tree derived from placed nodes; select, drill in, edit, remove.",
       "page": "architecture-c4",
@@ -910,7 +911,7 @@
     {
       "id": "perspective-tags",
       "name": "Tag perspective",
-      "status": "shipped",
+      "status": "absent",
       "evidence": "src/opencanvas/presentation/v2/V2ModelPanel.tsx",
       "notes": "Matching elements stay bright, the rest dims; one tag set per document preference.",
       "page": "architecture-c4"

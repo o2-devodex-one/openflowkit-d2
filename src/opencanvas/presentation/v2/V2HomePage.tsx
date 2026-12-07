@@ -11,8 +11,6 @@ import { readV1ImportMarker, runV1Import } from '../../../services/storage/v2/v1
 import { buildV2Thumbnail } from './v2Thumbnail';
 import { STARTER_TEMPLATES } from '../../../agent/starterTemplates';
 import { forgetMapMode } from './map/mapDepth';
-import { mapRepoPath, MapRepoForm, repoToMap } from './map/V2MapStart';
-import { isEditableTarget } from './pointerOperations';
 import { forgetLastDocument, forgetPageId, mintV2Id, type V2StartIntent } from './v2Document';
 import { DiagramCard, HomeNoticeStrip, SkeletonCard, StartChip, ArchivedCard, type CardSelection } from './V2HomeCards';
 import { V2StateHero } from './V2StateHero';
@@ -53,19 +51,6 @@ export function V2HomePage(): React.JSX.Element {
     return typeof arrived?.notice === 'string' ? { tone: 'info', ...arrived, notice: arrived.notice } : null;
   });
   const [listError, setListError] = useState<ReturnType<typeof describeStorageFailure> | null>(null);
-  // A GitHub address pasted anywhere on Home (not into a field) opens its map: the shortest way to a repo's picture.
-  useEffect(() => {
-    const onPaste = (event: ClipboardEvent) => {
-      if (isEditableTarget(event.target)) return;
-      const text = event.clipboardData?.getData('text/plain').trim() ?? '';
-      const ref = /github\.com/i.test(text) ? repoToMap(text) : null;
-      if (!ref) return;
-      event.preventDefault();
-      navigate(mapRepoPath(ref));
-    };
-    window.addEventListener('paste', onPaste);
-    return () => window.removeEventListener('paste', onPaste);
-  }, [navigate]);
   useEffect(() => {
     if (location.state) navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
   }, [location.state, location.pathname, location.search, navigate]);
@@ -345,9 +330,6 @@ export function V2HomePage(): React.JSX.Element {
   const clearSearch = () => { setQuery(''); searchRef.current?.focus(); };
   const templateGrid = <HomeTemplateGrid templates={templates} appearance={appearance} onOpen={(name) => create({ template: name })} />;
   const noMatch = <HomeNoMatch query={query} onClear={clearSearch} />;
-
-  // Map a repo: the address field, straight to the map (no Untitled diagram on the way).
-  const repoField = <MapRepoForm onMapRepo={(ref) => navigate(mapRepoPath(ref))} />;
   let content: React.ReactNode;
   if (listError) {
     content = (
@@ -363,7 +345,7 @@ export function V2HomePage(): React.JSX.Element {
       {templates.length ? templateGrid : noMatch}
     </>;
   } else if (firstRun) {
-    content = <HomeFirstRun repoField={repoField} templateGrid={templateGrid} onStart={create} />;
+    content = <HomeFirstRun templateGrid={templateGrid} onStart={create} />;
   } else {
     const empty = view === 'starred' && documents && starredDocs.length === 0
       ? <EmptyState icon={<Icon icon={IconStar} />} title="Nothing starred yet."
@@ -374,15 +356,11 @@ export function V2HomePage(): React.JSX.Element {
         : null;
     content = <>
       {view === 'recents' ? (
-        <>
-          <ul className="ofk-home-chips" aria-label="Start">
-            {STARTS.map(({ kind, chip, hint, intent }) => (
-              <StartChip key={kind} kind={kind} title={chip} hint={hint} onStart={() => create(intent)} />
-            ))}
-          </ul>
-          {/* The repo map stays one field away for a returning visitor too (not only a paste nobody knows about). */}
-          <section className="ofk-home-map" aria-label="Map a GitHub repo">{repoField}</section>
-        </>
+        <ul className="ofk-home-chips" aria-label="Start">
+          {STARTS.map(({ kind, chip, hint, intent }) => (
+            <StartChip key={kind} kind={kind} title={chip} hint={hint} onStart={() => create(intent)} />
+          ))}
+        </ul>
       ) : null}
       {view === 'archive' && archive?.length ? (
         <p className="ofk-home-lede">Off your list, kept until you delete them. Restore one to open it again.</p>

@@ -43,7 +43,7 @@ export default defineConfig(() => {
     plugins: [react()],
     // Workers are not in the dev server's startup scan: their deps (gifenc, mediabunny) were found on the
     // first encode, and Vite reloaded every open page mid-session (CI's motion-dialog flake).
-    optimizeDeps: { entries: ['index.html', 'src/**/*.worker.ts'] },
+    optimizeDeps: { entries: ['index.html', 'src/**/*.worker.ts'], exclude: ['@d2lang/d2'] },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),

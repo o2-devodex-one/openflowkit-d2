@@ -12,7 +12,6 @@ import { useV2IconLibrary } from './useV2IconLibrary';
 import { useV2Inserts } from './useV2Inserts';
 import type { OpenEditorOptions } from './useV2LabelEditing';
 import { IMAGE_URL_PATTERN, useV2MediaInsert } from './useV2MediaInsert';
-import type { useV2Preferences } from './useV2Preferences';
 import { mintV2Id } from './v2Document';
 import { counted, imageFiles } from './v2EditorUtil';
 import { platformKeys } from './v2Shortcuts';
@@ -21,7 +20,6 @@ interface EditorInputInput {
   readonly hostRef: RefObject<PixiRendererHost | null>;
   readonly pageRef: RefObject<ScenePage | null>;
   readonly sectionRef: RefObject<HTMLElement | null>;
-  readonly selectionRef: RefObject<CanvasSelection>;
   readonly readOnlyRef: RefObject<boolean>;
   readonly drawCommit: (command: DocumentCommand) => void;
   readonly applySelection: (selection: CanvasSelection) => void;
@@ -30,26 +28,21 @@ interface EditorInputInput {
   readonly pushToast: (toast: ToastItem) => void;
   readonly setTool: (tool: V2Tool) => void;
   readonly openEditor: (nodeId: string, options?: OpenEditorOptions) => void;
-  readonly openChart: (nodeId: string) => void;
   readonly editLocked: boolean;
   readonly editActions: ReturnType<typeof useV2EditActions>;
   readonly code: ReturnType<typeof useV2CodeWorkspace>;
-  readonly preferences: ReturnType<typeof useV2Preferences>['preferences'];
-  readonly updatePreferences: ReturnType<typeof useV2Preferences>['updatePreferences'];
 }
 
-/** What comes in from outside the canvas: the icon library, images (picked, dropped, pasted), emoji, and pasted shapes or code. */
+/** What comes in from outside the canvas: the icon library, images (picked, dropped, pasted), inserts, and pasted D2 code. */
 export function useV2EditorInput(input: EditorInputInput) {
   const {
-    hostRef, pageRef, sectionRef, selectionRef, readOnlyRef, drawCommit, applySelection, applyConnectorSelection, setAnnouncement,
-    pushToast, setTool, openEditor, openChart, editLocked, editActions, code, preferences, updatePreferences,
+    hostRef, pageRef, sectionRef, readOnlyRef, drawCommit, applySelection, applyConnectorSelection, setAnnouncement,
+    pushToast, setTool, openEditor, editLocked, editActions, code,
   } = input;
   const iconLibrary = useV2IconLibrary({
     hostRef, pageRef, commit: drawCommit, mintId: mintV2Id, openEditor, readOnly: editLocked,
   });
 
-  // The icon library hosts emoji on their own tab; I and E open it there.
-  const [librarySection, setLibrarySection] = useState<'icons' | 'emoji'>('icons');
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const media = useV2MediaInsert({
     pageRef, commit: drawCommit, applySelection, applyConnectorSelection,
@@ -63,8 +56,8 @@ export function useV2EditorInput(input: EditorInputInput) {
     },
   });
   const inserts = useV2Inserts({
-    pageRef, readOnlyRef, selectionRef, commit: drawCommit, applySelection, applyConnectorSelection,
-    centreWorld: media.centreWorld, setTool, openEditor, openChart, announce: setAnnouncement,
+    pageRef, readOnlyRef, commit: drawCommit, applySelection, applyConnectorSelection,
+    centreWorld: media.centreWorld, setTool, openEditor, announce: setAnnouncement,
   });
   const pickImageFile = () => imageInputRef.current?.click();
   const pointFromEvent = (event: { clientX: number; clientY: number }) => {
@@ -80,8 +73,6 @@ export function useV2EditorInput(input: EditorInputInput) {
     const at = pointFromEvent(event);
     for (const file of files) void media.insertImageFile(file, at);
   };
-  // ⌘V arrives here as the native paste event (the keyboard hook leaves it alone): a text field pastes into itself;
-  // on the canvas, images, then shapes copied here or in Excalidraw, image URLs, diagram code (drawn in place), and last the in-memory copy.
   const handlePaste = (event: Pick<ClipboardEvent, 'target' | 'clipboardData' | 'preventDefault'>) => {
     editActions.pasteEventArrived();
     if (isEditableTarget(event.target) || editLocked) return;
@@ -98,22 +89,15 @@ export function useV2EditorInput(input: EditorInputInput) {
       event.preventDefault();
       media.insertImageUrl(text);
     } else if (looksLikeDiagramCode(text)) {
-      // The code panel converts and draws it as one undo step, its source open beside it.
       event.preventDefault();
       void code.startFrom(text).then(counted('created_import'));
     } else if (editActions.pasteShapes()) {
       event.preventDefault();
     } else if (text) {
       event.preventDefault();
-      pushToast({ id: 'paste-text', tone: 'info', title: `Pasted text isn’t a diagram — open Diagram as code (${platformKeys('⌥C')}) to convert it` });
+      pushToast({ id: 'paste-text', tone: 'info', title: `Pasted text — open Diagram as code (${platformKeys('⌥C')}) to edit D2 source` });
     }
   };
   const [moreOpen, setMoreOpen] = useState(false);
-  const pickEmoji = (glyph: string) => {
-    media.insertEmoji(glyph);
-    const recent = [glyph, ...preferences.recentEmoji.filter((entry) => entry !== glyph)].slice(0, 24);
-    updatePreferences({ recentEmoji: recent });
-    iconLibrary.setOpen(false);
-  };
-  return { iconLibrary, librarySection, setLibrarySection, imageInputRef, media, inserts, pickImageFile, handleDrop, handlePaste, moreOpen, setMoreOpen, pickEmoji };
+  return { iconLibrary, imageInputRef, media, inserts, pickImageFile, handleDrop, handlePaste, moreOpen, setMoreOpen };
 }

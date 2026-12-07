@@ -1,11 +1,5 @@
-// Export panel: one intent (format + scope + scale) over the shared exporter.
-// Owns no document state; the host passes the live document in. One instance
-// serves both entry points — the canvas menu's Export… and an element's
-// context menu — so scope always matches what the user pointed at.
 import { useState } from 'react';
-import { dslFrames, frameScene, frameText } from '../../../dsl/frameScene';
-import { diagramToMermaid, mermaidLossSummary } from '../../../dsl/mermaid/toMermaid';
-import { dslFrameMeta } from '../../../dsl/sceneMeta';
+import { serializePageToD2 } from '../../../dsl/d2/serializePageToD2';
 import { IconChevronRight, IconCode, IconCopy, IconDownload, IconLink, IconLinkOff, IconLock, IconMovie, IconPhoto } from '@tabler/icons-react';
 import type { SceneDocumentV1 } from '../../domain/document/types';
 import { isContainerNodeKind } from '../../domain/nodes/containerNodePresentation';
@@ -23,23 +17,16 @@ interface V2ExportMenuProps {
   readonly open: boolean;
   readonly anchorRef: React.RefObject<HTMLElement | null>;
   readonly document: SceneDocumentV1;
-  /** The stored document, when `document` is a view of it (a Map scene stands in for the page): JSON and share links carry this, never the view. */
   readonly sourceDocument?: SceneDocumentV1;
   readonly pageId: string;
-  /** The view-only link needs the share service (a Turnstile site key); the editable link needs nothing. */
   readonly canShare?: boolean;
   readonly selectedNodeIds: readonly string[];
-  /** Connector ids when the selection is connections, not nodes. */
   readonly selectedConnectorIds?: readonly string[];
-  /** The scope this entry point implies: Page from the document bar, Selection from an element. */
   readonly initialScope?: V2ExportScope;
-  /** Share shows the two kinds of link; Export the files. */
   readonly section?: 'export' | 'share';
-  /** The bar at the right edge opens its panel toward the inside. */
   readonly placement?: 'bottom-start' | 'bottom-end';
   readonly onClose: () => void;
   readonly onToast: (title: string, tone: 'info' | 'success' | 'danger', extra?: Pick<ToastItem, 'description' | 'action' | 'persistent'>) => void;
-  /** Animation is a docked panel, not a popover: too much to read in a flyout. */
   readonly onOpenAnimation: () => void;
 }
 
@@ -50,7 +37,6 @@ const FORMATS: readonly { value: V2ExportFormat; label: string; title: string }[
   { value: 'json', label: 'JSON', title: 'Whole document, every page' },
 ];
 
-/** What Selection means right now, in the element's own words. */
 function selectionCaption(nodeIds: readonly string[], connectorIds: readonly string[], page: SceneDocumentV1['pages'][number] | undefined): string {
   if (connectorIds.length > 0) {
     return connectorIds.length === 1 ? 'The selected connection.' : `${connectorIds.length} selected connections.`;
@@ -62,25 +48,12 @@ function selectionCaption(nodeIds: readonly string[], connectorIds: readonly str
     : 'The selected element.';
 }
 
-/** The code diagram a Mermaid copy or an editable link is about: the one holding the selection, else the first on the page. */
-function codeFrame(page: SceneDocumentV1['pages'][number] | undefined, selectedNodeIds: readonly string[]) {
-  if (!page) return null;
-  const frames = dslFrames(page);
-  const byId = new Map(page.nodes.map((node) => [node.id, node]));
-  for (let id: string | undefined = selectedNodeIds[0]; id; id = byId.get(id)?.parentId) {
-    const hit = frames.find((frame) => frame.id === id);
-    if (hit) return hit;
-  }
-  return frames[0] ?? null;
-}
-
 export function V2ExportMenu({
   open, anchorRef, document, sourceDocument, pageId, canShare = false, selectedNodeIds, selectedConnectorIds = [], initialScope = 'page',
   section = 'export', placement = 'bottom-start', onClose, onToast, onOpenAnimation,
 }: V2ExportMenuProps) {
   const [format, setFormat] = useState<V2ExportFormat>('png');
   const [scope, setScope] = useState<V2ExportScope>(initialScope);
-  // The panel opens at the scope of its entry point, without a stale frame.
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
@@ -93,15 +66,12 @@ export function V2ExportMenu({
   const [busy, setBusy] = useState(false);
   const [sharing, setSharing] = useState<'snapshot' | 'code' | null>(null);
   const [linkKind, setLinkKind] = useState<'snapshot' | 'code'>('snapshot');
-  // Re-reads this browser's delete tokens after a share or a delete.
   const [, setShareTick] = useState(0);
   const latestLink = latestShareFor(browserStorage(), document.id);
   const hasSelection = selectedNodeIds.length > 0 || selectedConnectorIds.length > 0;
   const effectiveScope: V2ExportScope = scope === 'selection' && !hasSelection ? 'page' : scope;
-  // JSON is the whole document; on an element it would quietly export everything.
   const effectiveFormat: V2ExportFormat = format === 'json' && effectiveScope === 'selection' ? 'png' : format;
   const activePage = document.pages.find((page) => page.id === pageId) ?? document.pages[0];
-  // Exporting an empty page is an error, not an empty file: say so up front.
   const pageEmpty = (activePage?.nodes.length ?? 0) + (activePage?.connectors.length ?? 0) === 0;
   const empty = effectiveScope === 'selection' ? !hasSelection : effectiveScope === 'page' && pageEmpty;
   const whole = sourceDocument ?? document;
@@ -119,30 +89,25 @@ export function V2ExportMenu({
     : effectiveScope === 'selection' ? selectionCaption(selectedNodeIds, selectedConnectorIds, activePage)
       : effectiveScope === 'document' ? (effectiveFormat === 'pdf' ? 'Every page, one sheet each.' : 'Every page as its own file.') : 'The current page.';
 
-  // Only while the panel is open: closed, it costs nothing per render.
-  const mermaidTarget = open ? codeFrame(activePage, selectedNodeIds) : null;
-  const mermaidFamily = mermaidTarget ? dslFrameMeta(mermaidTarget).family : undefined;
-  const mermaidReason = !mermaidTarget ? 'Copy as Mermaid needs a diagram made from code; this page has none.'
-    : mermaidFamily !== 'flowchart' && mermaidFamily !== 'sequence' ? `Copy as Mermaid supports flowchart and sequence, not ${mermaidFamily}.` : '';
+  const d2UnavailableReason = !activePage || pageEmpty ? 'This page has no shapes to copy as D2.' : '';
 
-  async function copyMermaid(): Promise<void> {
-    const scene = mermaidTarget && activePage ? frameScene(activePage, mermaidTarget.id) : null;
-    if (!mermaidTarget || !scene || mermaidReason) return;
-    let mermaid: ReturnType<typeof diagramToMermaid>;
+  async function copyD2(): Promise<void> {
+    if (!activePage || pageEmpty) return;
+    let d2Text: string;
     try {
-      mermaid = diagramToMermaid(scene);
+      d2Text = serializePageToD2(activePage);
     } catch (error) {
-      onToast(error instanceof Error ? error.message : 'Couldn’t write this diagram as Mermaid', 'danger');
+      onToast(error instanceof Error ? error.message : 'Couldn’t write this diagram as D2', 'danger');
       return;
     }
     try {
-      await navigator.clipboard.writeText(mermaid.text);
+      await navigator.clipboard.writeText(d2Text);
     } catch {
       onToast('Couldn’t copy', 'danger', { description: 'This browser blocked the clipboard.' });
       return;
     }
     track('export_data');
-    onToast(`Copied “${frameName(mermaidTarget)}” as Mermaid`, 'success', mermaid.losses.length > 0 ? { description: mermaidLossSummary(mermaid.losses) } : undefined);
+    onToast(`Copied “${activePage.name}” as D2`, 'success');
     onClose();
   }
 
@@ -154,7 +119,6 @@ export function V2ExportMenu({
         track('export_image');
         onToast('Print dialog opened', 'info', { description: 'Choose “Save as PDF” to keep a file.' });
       } else if (action === 'copy-png') {
-        // Started inside the click, resolved later: the clipboard write must begin while the gesture is live.
         let buildError: unknown;
         const png = buildV2Export({ ...request, format: 'png', scale }).then(([file]) => {
           if (!file?.bytes) throw new Error('Nothing to copy');
@@ -175,7 +139,6 @@ export function V2ExportMenu({
         track(effectiveFormat === 'json' ? 'export_data' : 'export_image');
         onToast(files.length > 1 ? `${files.length} files downloaded` : `${files[0]?.filename ?? 'Export'} downloaded`, 'success');
       }
-      // The panel stays open: the next variant (theme, scale, format) is one click, not a reopen.
     } catch (error) {
       onToast(error instanceof Error ? error.message : 'Export failed', 'danger');
     } finally {
@@ -183,7 +146,6 @@ export function V2ExportMenu({
     }
   }
 
-  /** Encrypts the whole document in the browser, uploads the ciphertext, copies a link whose key stays in the #fragment. */
   async function copyShareLink(): Promise<void> {
     setSharing('snapshot');
     try {
@@ -192,7 +154,6 @@ export function V2ExportMenu({
       track('share_view');
       setShareTick((tick) => tick + 1);
       const copied = await navigator.clipboard.writeText(link.url).then(() => true, () => false);
-      // No clipboard permission: the link is shown instead of lost.
       onToast(copied ? 'View-only link copied' : 'View-only link ready', 'success',
         copied ? { description: 'Anyone with it can view every page. The key never leaves the link.' } : { description: link.url, persistent: true });
       onClose();
@@ -211,13 +172,12 @@ export function V2ExportMenu({
     }
   }
 
-  /** Puts this diagram's code inside a link: nothing is uploaded, and whoever opens it gets their own copy. */
   async function copyCodeLink(): Promise<void> {
-    const scene = mermaidTarget && activePage ? frameScene(activePage, mermaidTarget.id) : null;
-    if (!mermaidTarget || !scene) return;
+    if (!activePage || pageEmpty) return;
     setSharing('code');
     try {
-      const url = await dslLink(frameText(scene), appBaseUrl(window.location.href), whole.name);
+      const d2Text = serializePageToD2(activePage);
+      const url = await dslLink(d2Text, appBaseUrl(window.location.href), whole.name);
       if (!url) {
         onToast('Too long for an editable link', 'danger', { description: canShare ? 'Share a view-only link instead, or send the file.' : 'Send the file instead.' });
         return;
@@ -225,7 +185,7 @@ export function V2ExportMenu({
       track('share_edit');
       const copied = await navigator.clipboard.writeText(url).then(() => true, () => false);
       onToast(copied ? 'Editable link copied' : 'Editable link ready', 'success',
-        copied ? { description: `Opens “${frameName(mermaidTarget)}” as a new copy to edit. Nothing was uploaded.` } : { description: url, persistent: true });
+        copied ? { description: `Opens “${activePage.name}” as a new copy to edit. Nothing was uploaded.` } : { description: url, persistent: true });
       onClose();
     } catch (error) {
       onToast(error instanceof Error ? error.message : 'Couldn’t create the link', 'danger');
@@ -234,7 +194,6 @@ export function V2ExportMenu({
     }
   }
 
-  /** Deletes the newest link made here for this document, the one the button is about. */
   async function deleteLink(): Promise<void> {
     if (!latestLink) return;
     setSharing('snapshot');
@@ -243,7 +202,6 @@ export function V2ExportMenu({
       forgetShare(browserStorage(), latestLink.id);
       onToast('Link deleted', 'success', { description: 'It no longer opens.' });
     } catch (error) {
-      // The server doesn't know this token: it will never work, so stop offering it.
       if (error instanceof ShareError && error.code === 'forbidden') forgetShare(browserStorage(), latestLink.id);
       onToast(error instanceof Error ? error.message : 'Couldn’t delete the link', 'danger');
     } finally {
@@ -253,14 +211,13 @@ export function V2ExportMenu({
   }
 
   const sharingOnly = section === 'share';
-  // Two jobs, like Excalidraw's live session vs link: show the finished document, or hand over a diagram to change.
+  const hasD2Code = Boolean(activePage && !pageEmpty);
   const linkKinds = [
     { value: 'snapshot', icon: IconLock, title: 'View-only link', available: canShare,
       detail: canShare ? 'Every page, encrypted in your browser.' : 'Not set up on this site.' },
-    { value: 'code', icon: IconCode, title: 'Editable copy', available: Boolean(mermaidTarget),
-      detail: mermaidTarget ? 'This page only. Its code, in the link, nothing uploaded.' : 'Needs a diagram made from code.' },
+    { value: 'code', icon: IconCode, title: 'Editable copy', available: hasD2Code,
+      detail: hasD2Code ? 'This page only. Its D2 code, in the link, nothing uploaded.' : 'Add shapes on this page first.' },
   ] as const;
-  // The chosen kind, or the one that works here; neither → the file.
   const kind = linkKinds.find(({ value, available }) => available && value === linkKind)?.value
     ?? linkKinds.find(({ available }) => available)?.value ?? null;
   const title = sharingOnly ? 'Share' : 'Export';
@@ -270,7 +227,6 @@ export function V2ExportMenu({
       <PopoverHeader title={title} onClose={onClose} />
       <div className="ofk-v2-properties ofk-v2-export">
         {sharingOnly ? null : <>
-        {/* The one export no other diagram tool has: a row of its own, not a footnote. */}
         <button type="button" className="ofk-v2-export-animate" aria-label="Animate this page…" disabled={pageEmpty}
           onClick={() => { onClose(); onOpenAnimation(); }}>
           <span className="ofk-v2-share-glyph" aria-hidden="true"><Icon icon={IconMovie} /></span>
@@ -323,9 +279,9 @@ export function V2ExportMenu({
               <Icon icon={IconPhoto} /> Copy PNG
             </Button>
           ) : null}
-          <Tooltip content={mermaidReason || 'Copy the code diagram as Mermaid text (flowchart or sequence)'}>
-            <Button variant="secondary" disabled={Boolean(mermaidReason)} onClick={() => { void copyMermaid(); }}>
-              <Icon icon={IconCopy} /> Copy as Mermaid
+          <Tooltip content={d2UnavailableReason || 'Copy the current diagram as D2 code'}>
+            <Button variant="secondary" disabled={Boolean(d2UnavailableReason)} onClick={() => { void copyD2(); }}>
+              <Icon icon={IconCopy} /> Copy as D2
             </Button>
           </Tooltip>
         </div>
@@ -347,7 +303,7 @@ export function V2ExportMenu({
             </div>
             <p className="ofk-v2-share-effect" aria-live="polite">
               {kind === 'snapshot' ? 'Viewers can look at every page and make their own copy, but never change yours.'
-                : kind === 'code' ? `Opens “${frameName(mermaidTarget!)}” as their own copy to change. Copy again after you edit.`
+                : kind === 'code' ? `Opens “${activePage?.name ?? 'Page'}” as their own copy to change. Copy again after you edit.`
                   : 'No link can be made here. Send the file instead; it opens in any browser.'}
             </p>
             {kind ? (
@@ -377,12 +333,6 @@ export function V2ExportMenu({
   );
 }
 
-/** The JSON export request's thread option: comments reach the file only when the box is ticked. */
 function jsonOptions(includeComments: boolean): { readonly includeThreads?: true } {
   return includeComments ? { includeThreads: true } : {};
 }
-
-function frameName(frame: SceneDocumentV1['pages'][number]['nodes'][number]): string {
-  return (typeof frame.content.label === 'string' && frame.content.label) || dslFrameMeta(frame).title || `${dslFrameMeta(frame).family} diagram`;
-}
-

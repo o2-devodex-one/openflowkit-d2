@@ -48,6 +48,7 @@ export function markerMarkup(connector: ProjectedConnector, stroke: string, surf
 function markerShapeMarkup(shape: MarkerShape, stroke: string, width: number, opacity: number, surface: string): string {
   const paint = (fill: string) => `fill="${fill}" stroke="${stroke}" stroke-width="${number(width)}" opacity="${number(opacity)}"`;
   if (shape.kind === 'circle') {
+    if (shape.filled) return `<circle cx="${number(shape.center.x)}" cy="${number(shape.center.y)}" r="${number(shape.radius)}" fill="${stroke}" opacity="${number(opacity)}"/>`;
     return `<circle cx="${number(shape.center.x)}" cy="${number(shape.center.y)}" r="${number(shape.radius)}" ${paint(surface)}/>`;
   }
   const data = shape.subpaths

@@ -182,13 +182,14 @@ export function FontPicker({ value, onChange, label = 'Font family' }: {
   value: FontFamilyKey | null; onChange: (value: FontFamilyKey) => void; label?: string;
 }): React.JSX.Element {
   const options = ([
-    ['sans', 'Inter · Sans'], ['serif', 'Georgia · Serif'],
-    ['mono', 'Monospace'], ['hand', 'Handwritten'],
+    ['sans', 'Default · Sans'],
+    ['mono', 'Mono · Source Code'],
   ] as const).map(([family, optionLabel]) => ({
     value: family,
     label: optionLabel,
     icon: <span className="ofk-font-sample" style={{ fontFamily: FONT_STACKS[family] }}>Ag</span>,
   }));
-  return <Dropdown className="ofk-font-picker" label={label} hideLabel value={value}
+  const normalized = value === 'mono' ? 'mono' : value ? 'sans' : null;
+  return <Dropdown className="ofk-font-picker" label={label} hideLabel value={normalized}
     placeholder="Mixed fonts" options={options} onChange={(family) => onChange(family as FontFamilyKey)} />;
 }

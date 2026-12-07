@@ -4,7 +4,7 @@ import { expect, test, type Page } from './test';
 // The Layers panel against the canvas: names, hidden and locked parents, selection both ways, the row menu.
 // npx playwright test e2e/layers.spec.ts --headed
 
-const DSL = 'flowchart\ngroup Backend {\n  API -> DB\n}\nClient -> API\n';
+const DSL = 'Backend: {\n  API -> DB\n}\nClient -> Backend.API\n';
 type Api = {
   getState(): { selectedNodes: string[] };
   getDocument(): { pages: { nodes: { id: string; parentId: string | null; content: { label?: string } }[] }[] } | null;
@@ -20,7 +20,11 @@ test('Layers follows the canvas: hidden parents, selection both ways, rename, re
   const { selected, nodes, rect } = api(page);
   await page.goto(`/#/from/dsl?d=${deflateRawSync(Buffer.from(DSL, 'utf8')).toString('base64url')}`);
   await page.waitForSelector('[data-testid="v2-canvas"]', { timeout: 30_000 });
-  await expect.poll(async () => (await nodes()).length).toBe(5);
+  await expect.poll(async () => (await nodes()).length, { timeout: 15_000 }).toBe(4);
+  const idOf = async (label: string) => (await nodes()).find((n) => n.content.label === label)!.id;
+  const apiId = await idOf('API');
+  const clientId = await idOf('Client');
+  const backendId = await idOf('Backend');
   await page.getByRole('button', { name: 'Layers', exact: true }).click();
   const layers = page.getByRole('complementary', { name: 'Layers' });
   const row = (name: string) => layers.locator('.ofk-object-row', { has: page.getByRole('button', { name, exact: true }) });
@@ -29,7 +33,7 @@ test('Layers follows the canvas: hidden parents, selection both ways, rename, re
 
   // Hiding a group dims its members and drops them from the selection; a hidden row selects nothing.
   await layers.getByRole('button', { name: 'API', exact: true }).click();
-  expect(await selected()).toEqual(['api']);
+  expect(await selected()).toEqual([apiId]);
   await row('Backend').hover();
   await layers.getByRole('button', { name: 'Hide Backend', exact: true }).click();
   await expect(row('API')).toHaveAttribute('data-hidden', 'true');
@@ -43,16 +47,16 @@ test('Layers follows the canvas: hidden parents, selection both ways, rename, re
   await layers.getByRole('button', { name: 'Collapse Backend', exact: true }).click();
   await expect(row('API')).toHaveCount(0);
   const canvas = (await page.locator('[data-testid="v2-canvas"] canvas').boundingBox())!;
-  const box = (await rect('api'))!;
+  const box = (await rect(apiId))!;
   await page.mouse.click(canvas.x + box.x + box.width / 2, canvas.y + box.y + box.height / 2);
   await expect(row('API')).toHaveAttribute('data-selected', 'true');
 
   // A row whose shape is off screen brings it back, at the same zoom.
   await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
   await page.mouse.wheel(0, 4000);
-  await expect.poll(async () => (await rect('client'))!.y).toBeLessThan(-200);
+  await expect.poll(async () => (await rect(clientId))!.y).toBeLessThan(-200);
   await layers.getByRole('button', { name: 'Client', exact: true }).click();
-  await expect.poll(async () => (await rect('client'))!.y).toBeGreaterThan(0);
+  await expect.poll(async () => (await rect(clientId))!.y).toBeGreaterThan(0);
 
   // Double-click renames in place; one undo step.
   await layers.getByRole('button', { name: 'Client', exact: true }).dblclick();
@@ -72,7 +76,7 @@ test('Layers follows the canvas: hidden parents, selection both ways, rename, re
   // Duplicating a member keeps the copy in its group (it used to jump to the page origin), one row selected.
   await layers.getByRole('button', { name: 'Actions for API', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Duplicate' }).click();
-  await expect.poll(async () => (await nodes()).filter((node) => node.content.label === 'API').map((node) => node.parentId)).toEqual(['backend', 'backend']);
+  await expect.poll(async () => (await nodes()).filter((node) => node.content.label === 'API').map((node) => node.parentId)).toEqual([backendId, backendId]);
   await expect(layers.locator('.ofk-object-row[data-selected]')).toHaveCount(1);
 });
 

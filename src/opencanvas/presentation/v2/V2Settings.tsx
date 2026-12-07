@@ -41,13 +41,6 @@ export function V2Settings({ open, anchorRef, onClose, preferences, onPreference
             <p id={`${id}-snap`} className="ofk-caption">Hold {COMMAND()} while dragging to move freely.</p>
           </div>
         </section>
-        <section className="ofk-v2-panel-section" aria-label="Diagrams">
-          <h3>Diagrams</h3>
-          <div className="ofk-v2-setting-row">
-            <Switch label="Icons from labels" aria-describedby={`${id}-icons`} checked={preferences.autoIcons} onChange={(event) => onPreferencesChange({ autoIcons: event.target.checked })} />
-            <p id={`${id}-icons`} className="ofk-caption">Add matching logos when generating diagrams. Explicit icon settings take priority.</p>
-          </div>
-        </section>
         <section className="ofk-v2-panel-section" aria-label="Privacy">
           <h3>Privacy</h3>
           <div className="ofk-v2-setting-row">

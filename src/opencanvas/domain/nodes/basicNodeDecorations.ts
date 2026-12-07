@@ -75,6 +75,11 @@ function compute(shape: BasicNodeShape, size: Size2d): readonly (readonly Point2
       const [, backTopRight] = scaled(offsetNormalised(PRISM_FACE, PRISM_OFFSET), size);
       return [[...face, face[0]!], [face[1]!, backTopRight!]];
     }
+    case 'package': {
+      const w = size.width;
+      const h = size.height;
+      return [[{ x: 0, y: 0.14 * h }, { x: 0.4 * w, y: 0.14 * h }]];
+    }
     case 'page': {
       const w = size.width;
       const h = size.height;

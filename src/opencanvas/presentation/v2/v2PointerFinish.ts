@@ -14,7 +14,7 @@ import { ensureConnectorEndpointPorts } from '../../domain/connectors/portAuthor
 import { buildInsertConnectorCommand } from '../../domain/commands/sceneEdits';
 import {
   altDragCopy, buildEraseCommand, buildInkCommand, commitQuickCreateDelivery, connectNodes, connectorAppearance, connectorRoute,
-  placeShape, quadrantValueAt,
+  connectorSemantics, placeShape, quadrantValueAt,
 } from './v2PointerCommands';
 import { CLICK_THRESHOLD_PX, dragBox, enteredGroup, modifiersOf, OBJECT_SNAP_PX, type PointerLike, type V2Operation, type V2PointerOptions } from './v2PointerCore';
 
@@ -180,7 +180,7 @@ function finishConnect(operation: Op<'connect'>, opts: V2PointerOptions, host: P
         : { point: operation.fromWorld },
       target: targetId ? { nodeId: targetId }
         : { point: free ? snapToAngle(operation.fromWorld, host.screenToWorld(point), Math.PI / 4) : host.screenToWorld(point) },
-      route: connectorRoute(opts), appearance: connectorAppearance(opts),
+      route: connectorRoute(opts), appearance: connectorAppearance(opts), semantics: connectorSemantics(opts),
     });
     opts.commit(
       operation.sourceNodeId && targetId

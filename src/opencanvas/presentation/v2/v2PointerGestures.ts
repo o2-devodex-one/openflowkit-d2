@@ -16,7 +16,7 @@ import { buildNodeWorldMatrices } from '../../domain/scene/worldGeometry';
 import { applyMatrixToPoint } from '../../domain/geometry/matrix';
 import type { FreeformPreviewFrame } from '../../infrastructure/pixi/PixiFreeformPreview';
 import type { V2ToolConfig } from './v2ToolCatalog';
-import { connectNodes, connectorRoute, inkDefaults, placeShape } from './v2PointerCommands';
+import { connectNodes, connectorAppearance, connectorRoute, inkDefaults, placeShape } from './v2PointerCommands';
 import { SQUARE_SIZE, type V2GestureApi, type V2PointerOptions } from './v2PointerCore';
 
 export * from './v2PointerCore';
@@ -90,7 +90,7 @@ export function connectorPreview(options: V2PointerOptions, ends: {
       : { nodeId: null, portId: null, anchor: null, point: ends.target.point },
     route: { kind: connectorRoute(options), ownership: 'automatic' },
     waypoints: [],
-    labels: [], appearance: { markerEnd: 'arrow' },
+    labels: [], appearance: connectorAppearance(options),
     semantics: {}, metadata: {}, extensions: {},
   };
 }

@@ -12,7 +12,9 @@ export type BasicNodeShape =
   | 'octagon' | 'cube' | 'target' | 'page' | 'half-round'
   | 'callout-stack' | 'layer-stack' | 'folder' | 'panel' | 'brace'
   | 'numbered-circle' | 'list-card' | 'pin' | 'bracket'
-  | 'arrow-up' | 'arrow-down' | 'arrow-left' | 'arrow-right' | 'plus';
+  | 'arrow-up' | 'arrow-down' | 'arrow-left' | 'arrow-right' | 'plus'
+  // Official D2 shape identifiers
+  | 'square' | 'stored_data' | 'package' | 'step' | 'callout' | 'person' | 'c4-person';
 type BasicNodeColorMode = 'subtle' | 'filled';
 
 interface BasicNodePresentation {
@@ -45,6 +47,7 @@ const BASIC_NODE_SHAPES: readonly BasicNodeShape[] = [
   'callout-stack', 'layer-stack', 'folder', 'panel', 'brace',
   'numbered-circle', 'list-card', 'pin', 'bracket',
   'arrow-up', 'arrow-down', 'arrow-left', 'arrow-right', 'plus',
+  'square', 'stored_data', 'package', 'step', 'callout', 'person', 'c4-person',
 ];
 
 function isBasicNodeKind(value: string): value is BasicNodeKind {

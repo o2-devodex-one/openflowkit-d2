@@ -1,3 +1,4 @@
+import { d2IconUrlForChoice } from '../../../dsl/d2/d2Catalog';
 import type { SceneNode, ScenePage } from '../document/types';
 import type { Point2d, Size2d } from '../geometry/types';
 import { areStructurallyEqual } from '../commands/equality';
@@ -19,6 +20,7 @@ export interface IconChoice {
 function glyphContent(icon: IconChoice): Record<string, string> {
   return {
     icon: `${icon.provider}/${icon.shapeId}`,
+    d2IconUrl: d2IconUrlForChoice(icon),
     archProvider: icon.provider,
     archIconPackId: icon.packId,
     archIconShapeId: icon.shapeId,

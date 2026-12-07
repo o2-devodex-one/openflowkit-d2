@@ -330,6 +330,8 @@ interface V2ConnectorOptions {
   readonly waypoints?: readonly Point2d[];
   /** Sticky style from the last connector edit. */
   readonly appearance?: JsonObject;
+  /** Optional semantic tags for the connector (e.g. D2 operator). */
+  readonly semantics?: JsonObject;
 }
 
 function connectorEndpoint(page: ScenePage, end: V2ConnectorEnd): ConnectorEndpoint {
@@ -360,7 +362,7 @@ export function buildInsertConnectorCommand(
       waypoints: options.waypoints?.map((point) => ({ ...point })) ?? [],
       labels: [],
       appearance: { markerEnd: 'arrow', ...options.appearance },
-      semantics: {},
+      semantics: options.semantics ?? {},
       metadata: {},
       extensions: {},
     },

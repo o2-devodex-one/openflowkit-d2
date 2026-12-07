@@ -94,6 +94,7 @@ test('drawing with ⇧ makes a square; with ⌥ the press is the centre', async 
 test('double-click enters a group, Escape climbs out, and a moved member re-fits the group', async ({ page }) => {
   await openCanvas(page);
   const a = await drawShape(page, 'r', 360, 300);
+  await page.keyboard.press('Escape');
   const b = await drawShape(page, 'r', 700, 300);
   await clickNode(page, a);
   await clickNode(page, b, 'Shift');
@@ -167,6 +168,7 @@ test('the connector tool with ⇧ draws a free line on the nearest 45°', async 
 test('a click on one shape of a multi-selection selects just it; a paste out of sight lands in view', async ({ page }) => {
   await openCanvas(page);
   const a = await drawShape(page, 'r', 360, 300);
+  await page.keyboard.press('Escape');
   const b = await drawShape(page, 'r', 700, 300);
   await page.keyboard.press('ControlOrMeta+a');
   await clickNode(page, a);
@@ -197,18 +199,13 @@ test('a key that opens a panel or an editor never types itself into it', async (
   await expect(icons).toHaveValue('');
   await page.keyboard.press('Escape');
   await page.getByTestId('v2-canvas').focus();
-  await page.keyboard.press('e');
-  const emoji = page.getByRole('searchbox', { name: 'Search emoji' }).or(page.getByRole('textbox', { name: 'Search emoji' }));
-  await expect(emoji).toBeFocused();
-  await expect(emoji).toHaveValue('');
-  await page.keyboard.press('Escape');
-  await page.getByTestId('v2-canvas').focus();
-  // N drops a sticky with its label open: empty, not "n".
-  await page.keyboard.press('n');
+  // T drops a text node with its label open: empty, not "t".
+  await page.keyboard.press('t');
+  await page.mouse.click(520, 340);
   await expect.poll(async () => (await state(page)).nodes.length).toBe(1);
   await page.keyboard.press('Escape');
-  const sticky = (await doc(page))!.pages[0]!.nodes[0] as unknown as { content: { label?: string } };
-  expect(sticky.content.label ?? '').toBe('');
+  const textNode = (await doc(page))!.pages[0]!.nodes[0] as unknown as { content: { label?: string } };
+  expect(textNode.content.label).toBe('Text');
 });
 
 test('a shape copied out of a section pastes a step off where it is, back in that section, one undo step', async ({ page }) => {

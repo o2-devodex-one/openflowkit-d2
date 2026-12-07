@@ -8,18 +8,19 @@ import type { BasicNodeShape } from './basicNodePresentation';
 // queue/database are DSL aliases of cylinder, custom-path needs an authored SVG
 // path, and rectangle/comment/panel/callout-stack duplicate the R tool or another
 // shape: all stay DSL words, none is a pickable library shape.
-export type LibraryShape = Exclude<BasicNodeShape, 'custom-path' | 'queue' | 'database'>;
+export type LibraryShape = Exclude<BasicNodeShape, 'custom-path' | 'database'>;
 export type ShapeKind = 'text' | LibraryShape;
 
 export const LIBRARY_SHAPES: readonly LibraryShape[] = [
-  'rounded', 'capsule', 'circle', 'ellipse', 'diamond',
+  'square', 'rounded', 'capsule', 'circle', 'ellipse', 'diamond',
   'triangle', 'trapezoid', 'parallelogram', 'hexagon', 'octagon', 'pentagon-tag',
   'chevron', 'plus', 'star', 'heart', 'cloud', 'lightning', 'bookmark',
   'speech-bubble', 'page', 'folder', 'list-card',
-  'filled-bar', 'half-round', 'cylinder', 'document', 'cube', 'prism',
+  'filled-bar', 'half-round', 'cylinder', 'queue', 'document', 'cube', 'prism',
   'layer-stack', 'target', 'check-circle', 'cross-circle',
   'numbered-circle', 'brace', 'bracket', 'pin', 'actor',
   'arrow-up', 'arrow-down', 'arrow-left', 'arrow-right', 'venn',
+  'stored_data', 'package', 'step', 'callout', 'person', 'c4-person',
 ];
 
 export const SHAPE_KINDS: readonly ShapeKind[] = ['rectangle', 'ellipse', 'text', ...LIBRARY_SHAPES];
@@ -52,6 +53,7 @@ const SHAPE_SIZES: Readonly<Partial<Record<ShapeKind, Size2d>>> = {
   'filled-bar': { width: 140, height: 22 },
   'half-round': { width: 176, height: 104 },
   cylinder: { width: 150, height: 104 },
+  queue: { width: 160, height: 92 },
   document: { width: 160, height: 104 },
   cube: { width: 140, height: 132 },
   prism: { width: 160, height: 128 },
@@ -70,6 +72,13 @@ const SHAPE_SIZES: Readonly<Partial<Record<ShapeKind, Size2d>>> = {
   'arrow-right': { width: 150, height: 110 },
   venn: { width: 200, height: 120 },
   capsule: { width: 168, height: 64 },
+  square: { width: 120, height: 120 },
+  stored_data: { width: 168, height: 100 },
+  package: { width: 168, height: 112 },
+  step: { width: 160, height: 84 },
+  callout: { width: 180, height: 104 },
+  person: { width: 112, height: 136 },
+  'c4-person': { width: 148, height: 136 },
 };
 
 export function defaultShapeSize(kind: ShapeKind): Size2d {

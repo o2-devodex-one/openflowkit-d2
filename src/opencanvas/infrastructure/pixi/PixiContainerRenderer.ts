@@ -148,6 +148,18 @@ export class PixiContainerRenderer {
     } else if (style.strokeWidth > 0) {
       this.graphics.stroke({ color: stroke.color, width: style.strokeWidth, alpha: stroke.alpha * alpha });
     }
+    if (style.doubleBorder && style.strokeWidth > 0 && node.size.width > 16 && node.size.height > 16) {
+      const inset = 5;
+      drawPixiNodeOutline(
+        this.graphics,
+        'rounded',
+        { width: node.size.width - inset * 2, height: node.size.height - inset * 2 },
+        { ...matrix, tx: matrix.tx + matrix.a * inset + matrix.c * inset, ty: matrix.ty + matrix.b * inset + matrix.d * inset },
+        undefined,
+        Math.max(0, style.cornerRadius - 3),
+      );
+      this.graphics.stroke({ color: stroke.color, width: Math.max(1, style.strokeWidth * 0.75), alpha: stroke.alpha * alpha });
+    }
     const preset = visual.presentation.preset;
     if (preset) {
       drawWidgetPrimitives(this.graphics, null, frameChromePrimitives(preset, node.size), matrix,

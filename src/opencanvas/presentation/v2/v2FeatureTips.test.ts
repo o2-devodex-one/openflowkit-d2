@@ -21,9 +21,9 @@ describe('feature tip rules', () => {
   });
 
   it('never explains a feature already used', () => {
-    markTipSeen('assistant');
-    expect(mayShowTip('assistant')).toBe(false);
-    expect(JSON.parse(localStorage.getItem('ofk.tips.seen')!)).toEqual(['assistant']);
+    markTipSeen('code');
+    expect(mayShowTip('code')).toBe(false);
+    expect(JSON.parse(localStorage.getItem('ofk.tips.seen')!)).toEqual(['code']);
   });
 
   it('survives storage that throws or holds junk', () => {

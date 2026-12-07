@@ -18,6 +18,9 @@ export type ConnectorMarkerGlyph =
   | 'diamond-open'
   | 'diamond-filled'
   | 'circle'
+  | 'circle-filled'
+  | 'box-open'
+  | 'box-filled'
   | 'bar'
   | 'cross'
   | 'crow-foot';
@@ -33,6 +36,7 @@ export interface ConnectorStrokePresentation {
   readonly width: number;
   readonly opacity: number;
   readonly dash: readonly number[];
+  readonly animated?: boolean;
 }
 
 export interface ConnectorPresentation {

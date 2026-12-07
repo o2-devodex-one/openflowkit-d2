@@ -47,29 +47,30 @@ test('each connector kind binds to shapes and re-routes when a shape moves', asy
     await page.getByRole('option', { name }).click();
   };
 
-  // Elbow, arrow and curve: drag one onto the other.
-  for (const name of ['Elbow', 'Arrow', 'Curve']) {
+  // Arrow, Bidirectional and Line: drag one onto the other.
+  for (const name of ['Arrow (->)', 'Bidirectional (<->)', 'Line (--)']) {
     await pick(name);
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(to.x, to.y, { steps: 10 });
     await page.mouse.up();
     await expect.poll(async () => (await state(page)).connectors.length).toBe(
-      ['Elbow', 'Arrow', 'Curve'].indexOf(name) + 1
+      ['Arrow (->)', 'Bidirectional (<->)', 'Line (--)'].indexOf(name) + 1
     );
   }
 
   const connectors = (await doc(page)).pages[0].connectors;
   expect(connectors.map((connector) => connector.route.kind)).toEqual([
-    'orthogonal', 'direct', 'bezier',
+    'orthogonal', 'orthogonal', 'orthogonal',
   ]);
-  for (const connector of connectors) expect(connector.appearance.markerEnd).toBe('arrow');
+  expect(connectors.map((connector) => connector.appearance.markerEnd)).toEqual([
+    'triangle', 'triangle', 'none',
+  ]);
+  expect(connectors[1]!.appearance.markerStart).toBe('triangle');
 
-  // Every route has real samples, and the straight one is just two points.
+  // Every route has real samples.
   const before = await Promise.all(connectors.map((connector) => samples(page, connector.id)));
   for (const points of before) expect(points.length).toBeGreaterThanOrEqual(2);
-  // The middle of three parallel edges takes no fan offset: two points.
-  expect(before[1]).toHaveLength(2);
 
   // Drag the second shape: every route re-routes, none keeps a stale segment.
   await page.keyboard.press('Escape');
@@ -85,8 +86,6 @@ test('each connector kind binds to shapes and re-routes when a shape moves', asy
     const previous = before[index]!.at(-1)!;
     expect(Math.hypot(last.x - previous.x, last.y - previous.y)).toBeGreaterThan(50);
   });
-  // The straight route stays a straight line after the move.
-  expect(after[1]).toHaveLength(2);
 });
 
 test('a marquee selects connectors with their shapes, and Delete removes them all', async ({ page }) => {
@@ -108,10 +107,10 @@ test('a marquee selects connectors with their shapes, and Delete removes them al
   await page.mouse.move(box.x + b.x + b.width / 2, box.y + b.y + b.height / 2, { steps: 10 });
   await page.mouse.up();
   await expect.poll(async () => (await state(page)).connectors.length).toBe(1);
-  // The default arrow goes straight where it was dragged, head at the target.
+  // The default D2 arrow routes orthogonally with a triangle head at the target.
   const [arrow] = (await doc(page)).pages[0].connectors;
-  expect(arrow!.route.kind).toBe('direct');
-  expect(arrow!.appearance.markerEnd).toBe('arrow');
+  expect(arrow!.route.kind).toBe('orthogonal');
+  expect(arrow!.appearance.markerEnd).toBe('triangle');
 
   // Marquee over everything: shapes and the connector are selected together.
   await page.keyboard.press('Escape');

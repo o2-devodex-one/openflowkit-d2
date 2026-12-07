@@ -114,16 +114,14 @@ export function forgetLastDocument(id: string): void {
 
 /** What a new diagram opened from home starts with; router state, read once by the editor. */
 export type V2StartIntent =
-  | { readonly start: 'assistant' | 'code' | 'agent' }
+  | { readonly start: 'code' }
   | { readonly template: string }
-  /** A file's text from home's Import: OpenFlow DSL, or Mermaid / Structurizr / D2 to convert first. */
-  | { readonly source: string; readonly via?: 'repo'; /** The title it opens with: the file's name, or the shared diagram's. */ readonly name?: string }
-  /** `/map/github/<owner>/<repo>`: a new document that is the repo's map. `ref` absent = default branch. */
+  | { readonly source: string; readonly via?: 'repo'; readonly name?: string }
   | { readonly repoMap: { readonly owner: string; readonly repo: string; readonly ref?: string } };
 
 export function isV2StartIntent(value: unknown): value is V2StartIntent {
   if (typeof value !== 'object' || value === null) return false;
   const { start, template, source, repoMap } = value as { start?: unknown; template?: unknown; source?: unknown; repoMap?: { owner?: unknown; repo?: unknown; ref?: unknown } | null };
-  return start === 'assistant' || start === 'code' || start === 'agent' || typeof template === 'string' || typeof source === 'string'
+  return start === 'code' || typeof template === 'string' || typeof source === 'string'
     || (typeof repoMap === 'object' && repoMap !== null && isRepoMapAddress(repoMap));
 }

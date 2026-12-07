@@ -49,6 +49,7 @@
     "stats": "node scripts/stats.mjs"
   },
   "dependencies": {
+    "@d2lang/d2": "^0.3.0",
     "@tabler/icons-react": "^3.55.0",
     "elkjs": "^0.12.2",
     "gifenc": "^1.0.3",

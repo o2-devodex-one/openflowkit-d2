@@ -12,7 +12,7 @@ describe('layerNodeName', () => {
     expect(layerNodeName(blank('process'))).toBe('Shape');
     expect(layerNodeName(blank('er_entity'))).toBe('ER entity');
     expect(layerNodeName(blank('sequence_participant'))).toBe('Participant');
-    expect(layerNodeName(blank('chart', { chart: 'pie' }))).toBe('Pie chart');
+    expect(layerNodeName(blank('chart', { chart: 'pie' }))).toBe('Chart');
     expect(layerNodeName(blank('widget', { widget: 'navbar' }))).toBe('Navigation bar');
     expect(layerNodeName(blank('some_new-kind'))).toBe('Some new kind');
   });

@@ -1,12 +1,10 @@
-import { useCallback, type MutableRefObject, type RefObject } from 'react';
-import { placedElementId } from '../../../dsl/model/model';
+import { useCallback, type RefObject } from 'react';
 import { visibleWorldBounds } from '../../domain/camera/camera';
 import type { CanvasSelection } from '../../application/selection/selection';
 import type { useDocumentSession } from '../../application/session/useDocumentSession';
 import type { DocumentCommand } from '../../domain/commands/types';
 import type { ScenePage } from '../../domain/document/types';
 import type { PixiRendererHost } from '../../infrastructure/pixi/PixiRendererHost';
-import type { useV2ArchitectureActions } from './useV2ArchitectureActions';
 import type { useV2Camera } from './useV2Camera';
 import { useV2ConnectorLabelEditing } from './useV2ConnectorLabelEditing';
 import { useV2EditActions } from './useV2EditActions';
@@ -32,28 +30,19 @@ interface EditorEditingInput {
   readonly focusCanvas: () => void;
   readonly setAnnouncement: (message: string) => void;
   readonly pushToast: (toast: ToastItem) => void;
-  /** Set by the page once its architecture actions exist (a model element renames through them). */
-  readonly architectureActionsRef: MutableRefObject<ReturnType<typeof useV2ArchitectureActions> | null>;
 }
 
 /** Editing what is selected: shape and connector labels, and the clipboard-and-arrange actions. */
 export function useV2EditorEditing(i: EditorEditingInput) {
-  const { session, page, pageRef, hostRef, camera, selectionRef, selectedConnectorId, selectedConnectorIds, applySelection, applyConnectorSelection, commit, writable, editLocked, focusCanvas, setAnnouncement, pushToast, architectureActionsRef } = i;
+  const { session, page, pageRef, hostRef, camera, selectionRef, selectedConnectorId, selectedConnectorIds, applySelection, applyConnectorSelection, commit, writable, editLocked, focusCanvas, setAnnouncement, pushToast } = i;
   const labelEditing = useV2LabelEditing({
     hostRef,
     page,
     camera: camera.camera,
-    commit: commit,
+    commit,
     amendNewNode: (nodeId, command) => { if (writable(command)) session.amendNewNode(nodeId, command); },
     announce: setAnnouncement,
     focusCanvas,
-    onRenamePlacedElement: (nodeId, label) => {
-      const node = page?.nodes.find((candidate) => candidate.id === nodeId);
-      const elementId = node ? placedElementId(node) : null;
-      if (!elementId) return false;
-      architectureActionsRef.current?.editElement(elementId, { name: label });
-      return true;
-    },
   });
   const { openEditor: openLabelEditor } = labelEditing;
   const { selectNodes } = i;
@@ -67,10 +56,10 @@ export function useV2EditorEditing(i: EditorEditingInput) {
   const connectorLabel = useV2ConnectorLabelEditing({
     document: session.document,
     pageRef, hostRef, cameraRef: camera.cameraRef, readOnly: editLocked, selectedConnectorId,
-    commit: commit, applySelection, applyConnectorSelection, focusCanvas, announce: setAnnouncement,
+    commit, applySelection, applyConnectorSelection, focusCanvas, announce: setAnnouncement,
   });
   const editActions = useV2EditActions({
-    commit: commit,
+    commit,
     pageRef,
     selectionRef,
     selectedConnectorIds,

@@ -2,13 +2,9 @@ import {
   IconArrowUpRight,
   IconCode,
   IconKeyboard,
-  IconMessageCircle,
-  IconPlugConnected,
-  IconSitemap,
-  IconSparkles,
 } from '@tabler/icons-react';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   Button,
   FloatingRegion,
@@ -21,15 +17,10 @@ import {
 } from '../design-system';
 import { shortcutFor, shortcutGroups } from './v2Shortcuts';
 import { DOCS_URL } from './homeStars';
-import { mapRepoPath, MapRepoForm } from './map/V2MapStart';
 
-export type V2WorkspaceMode = 'assistant' | 'code' | 'model' | 'agent' | 'inspect' | 'threads';
+export type V2WorkspaceMode = 'code';
 const MODES = [
-  { id: 'assistant', label: 'AI assistant', icon: IconSparkles },
-  { id: 'threads', label: 'Threads', icon: IconMessageCircle },
-  { id: 'model', label: 'Architecture model', icon: IconSitemap },
   { id: 'code', label: 'Diagram as code', icon: IconCode },
-  { id: 'agent', label: 'Connect agent', icon: IconPlugConnected },
 ] as const;
 const modeById = (id: V2WorkspaceMode) => MODES.find((mode) => mode.id === id)!;
 
@@ -63,15 +54,10 @@ export function V2WorkspaceRail({
   mode,
   onChange,
   onShortcuts,
-  agentConnected,
-  openThreads,
 }: {
   mode: V2WorkspaceMode | null;
   onChange: (mode: V2WorkspaceMode) => void;
   onShortcuts: () => void;
-  agentConnected: boolean;
-  /** Unresolved threads in the document: shown on the Threads button. */
-  openThreads: number;
 }) {
   return (
     <>
@@ -81,14 +67,11 @@ export function V2WorkspaceRail({
             <Tooltip key={id} content={label} shortcut={shortcutFor(label)}>
               <IconButton
                 variant="quiet"
-                label={id === 'threads' && openThreads > 0 ? `${label}, ${openThreads} open` : label}
-                data-count={id === 'threads' && openThreads > 0 ? (openThreads > 99 ? '99+' : openThreads) : undefined}
+                label={label}
                 icon={<Icon icon={icon} />}
                 selected={mode === id}
                 aria-expanded={mode === id}
                 data-mode={id}
-                data-live={(id === 'agent' && agentConnected) || undefined}
-                data-bridge-status={id === 'agent' ? agentConnected ? 'connected' : 'disconnected' : undefined}
                 onClick={() => onChange(id)}
               />
             </Tooltip>
@@ -111,7 +94,7 @@ export function V2WorkspaceRail({
   );
 }
 
-/** The centred welcome Canvas and Map share, so switching between them changes only the words and buttons: logo, title, one line, a row of actions, and the arrows pointing at the chrome. `below` hangs under the actions without moving them. */
+/** The centred welcome overlay with guides pointing to the canvas chrome. */
 export function V2Welcome({ testId, title, body, actions, below }: {
   testId: string;
   title: string;
@@ -120,7 +103,6 @@ export function V2Welcome({ testId, title, body, actions, below }: {
   below?: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  // An arrow whose label would run into the centre (a short window, an open side panel) steps aside.
   useLayoutEffect(() => {
     const welcome = root.current;
     const centre = welcome?.querySelector('.ofk-v2-welcome-center');
@@ -145,13 +127,12 @@ export function V2Welcome({ testId, title, body, actions, below }: {
         <svg viewBox="0 0 110 70"><path d="M103 9 C76 11 47 29 9 59 M11 44 Q7 54 9 60 Q20 60 29 55" /></svg><span>Start with a shape</span>
       </div>
       <div className="ofk-v2-guide ofk-v2-guide-workspace" aria-hidden="true">
-        <span>Another way to create</span><svg viewBox="0 0 120 80"><path d="M8 72 C30 43 67 13 111 13 M99 5 Q108 8 112 13 Q108 20 100 23" /></svg>
+        <span>Write D2 code</span><svg viewBox="0 0 120 80"><path d="M8 72 C30 43 67 13 111 13 M99 5 Q108 8 112 13 Q108 20 100 23" /></svg>
       </div>
       <div className="ofk-v2-welcome-center">
         <img src="/Logo_openflowkit.svg" alt="OpenFlowKit" width="48" height="48" />
         <h1>{title}</h1>
         <p>{body}</p>
-        {/* One column: the button row sets its width, everything below matches it edge to edge. */}
         <div className="ofk-v2-welcome-stack">
           <div className="ofk-v2-welcome-actions">{actions}</div>
           {below}
@@ -166,41 +147,32 @@ export function V2Welcome({ testId, title, body, actions, below }: {
   );
 }
 
-/** A phone or tablet: no hover, a finger for a pointer. Read once; nobody swaps input mid-welcome. */
 const coarsePointer = (): boolean =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 
-// Diagram as code goes first: it needs no key and no setup, opens on a starter diagram, and Generate draws it.
-// The assistant needs a provider key and the agent an MCP client, so both are a second step for a first visit.
-const WELCOME_ACTIONS = [modeById('code'), modeById('assistant'), modeById('agent')];
+const WELCOME_ACTIONS = [modeById('code')];
 
-/** `blankDocument`: no page holds anything, so the document is no stop worth going Back to once a repo map opens from here. */
-export function V2CanvasWelcome({ onOpen, blankDocument = false }: { onOpen: (mode: V2WorkspaceMode) => void; blankDocument?: boolean }) {
-  const navigate = useNavigate();
+export function V2CanvasWelcome({ onOpen }: { onOpen: (mode: V2WorkspaceMode) => void; blankDocument?: boolean }) {
   return (
     <V2Welcome
       testId="v2-welcome"
-      title="Draw it, write it, or hand it to your agent."
-      body={coarsePointer() ? 'Pick a shape from the tools to start, or one of these.' : 'Double-click anywhere to add text, or start with a shape.'}
+      title="Draw it visually or write D2."
+      body={coarsePointer() ? 'Pick a shape from the tools to start, or open Diagram as code.' : 'Double-click anywhere to add text, or start with a D2 shape.'}
       actions={WELCOME_ACTIONS.map(({ id, label, icon }) => (
         <Button key={id} variant="secondary" data-mode={id} onClick={() => onOpen(id)}>
           <Icon icon={icon} />
           {label}
         </Button>
       ))}
-      // A repo is one more way to start: its map opens as its own document (the same field Map's start screen has).
-      below={<>
+      below={
         <Link className="ofk-v2-welcome-templates" to={{ pathname: '/home', search: '?view=templates' }}>or start from a template →</Link>
-        <p className="ofk-v2-welcome-or" aria-hidden="true">or</p>
-        {/* A blank document is not a stop on the way: Back from the map goes to where the reader came from. */}
-        <MapRepoForm onMapRepo={(repo) => navigate(mapRepoPath(repo), { replace: blankDocument })} />
-      </>}
+      }
     />
   );
 }
 
 export const INITIAL_CODE =
-  '%% ofk 1\narchitecture\ntitle: My first diagram\n\nClient\nAPI\nDatabase [cylinder]\n\nClient -> API : request\nAPI -> Database : query';
+  '# D2 diagram\nclient -> api: Request\napi -> db: Query\ndb.shape: cylinder';
 
 export function V2Shortcuts({ onClose }: { onClose: () => void }) {
   return (

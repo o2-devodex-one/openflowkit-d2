@@ -6,19 +6,11 @@ test('v2 workspace shell supports panels, view controls, and canvas creation @ga
   await expect(page.getByRole('toolbar', { name: 'View', exact: true }).locator('.ofk-v2-divider')).toHaveCount(4);
   await expect(page.getByText('Canvas, layers & view', { exact: true })).toBeVisible();
   const workspace = page.getByRole('toolbar', { name: 'Workspace', exact: true });
-  await workspace.getByRole('button', { name: 'AI assistant', exact: true }).click();
-  await expect(page.getByRole('complementary', { name: 'AI assistant' })).toBeVisible();
-  await expect(page.getByRole('complementary', { name: 'AI assistant' })).toHaveCSS('top', '0px');
-  await expect(page.getByRole('complementary', { name: 'AI assistant' })).toHaveCSS('right', '0px');
-  await page.getByRole('button', { name: 'Map a user onboarding flow' }).click();
-  await expect(page.getByRole('textbox', { name: 'Ask AI assistant' })).toHaveValue(
-    'Map a user onboarding flow'
-  );
-  await page.keyboard.press('Escape');
   await workspace.getByRole('button', { name: 'Diagram as code', exact: true }).click();
-  await expect(page.getByRole('textbox', { name: 'Diagram source' })).toContainText(
-    'Client -> API'
-  );
+  await expect(page.getByRole('complementary', { name: 'Diagram as code' })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Diagram as code' })).toHaveCSS('top', '0px');
+  await expect(page.getByRole('complementary', { name: 'Diagram as code' })).toHaveCSS('right', '0px');
+  await expect(page.getByRole('textbox', { name: 'D2 diagram source' })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Layers', exact: true }).click();
   await expect(page.getByRole('complementary', { name: 'Layers' })).toBeVisible();
@@ -60,27 +52,24 @@ test('v2 workspace shell supports panels, view controls, and canvas creation @ga
   await page.getByRole('radio', { name: 'Dark', exact: true }).check();
   await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Close panel', exact: true }).click();
   await page.screenshot({ animations: 'disabled', path: '/tmp/v2-shell-dark.png' });
-  await workspace.getByRole('button', { name: 'AI assistant', exact: true }).click();
-  await expect(page.getByRole('log')).toHaveJSProperty('scrollTop', 0);
+  await workspace.getByRole('button', { name: 'Diagram as code', exact: true }).click();
   await page.screenshot({ animations: 'disabled', path: '/tmp/v2-shell-panel.png' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ animations: 'disabled', path: '/tmp/v2-shell-mobile.png' });
-  await expect(page.getByRole('complementary', { name: 'AI assistant' })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Diagram as code' })).toBeVisible();
 });
 
 test('a welcome arrow that would run into the centre steps aside, and comes back with room @gate', async ({ page }) => {
-  // 1200×750 with a side panel open: "Canvas, layers & view" sat on the repo box (README hero GIF, 2026-10-11).
   await page.setViewportSize({ width: 1200, height: 750 });
   await page.goto('/');
   await expect(page.getByTestId('v2-welcome')).toBeVisible();
-  await page.getByTestId('v2-welcome').getByRole('button', { name: 'Connect agent' }).click();
+  await page.getByRole('toolbar', { name: 'Workspace', exact: true }).getByRole('button', { name: 'Diagram as code', exact: true }).click();
   const clashes = () => page.evaluate(() => {
     const centre = document.querySelector('.ofk-v2-welcome-center')!.getBoundingClientRect();
     return [...document.querySelectorAll<HTMLElement>('.ofk-v2-guide')].filter((guide) => getComputedStyle(guide).visibility === 'visible'
       && getComputedStyle(guide).display !== 'none').map((guide) => guide.getBoundingClientRect())
       .filter((box) => box.left < centre.right && box.right > centre.left && box.top < centre.bottom && box.bottom > centre.top).length;
   });
-  await expect(page.getByText('Canvas, layers & view', { exact: true })).toBeHidden();
   expect(await clashes()).toBe(0);
   await page.setViewportSize({ width: 1680, height: 1050 });
   await expect(page.getByText('Canvas, layers & view', { exact: true })).toBeVisible();

@@ -130,9 +130,8 @@ for (const theme of ['light', 'dark'] as const) {
     await panel.getByRole('radio', { name: 'White', exact: true }).focus();
     await page.keyboard.press('ArrowRight');
     await expect(panel.getByRole('radio', { name: 'Mid gray', exact: true })).toBeFocused();
-    await expect(panel.getByRole('radiogroup', { name: 'Line height', exact: true })).toBeHidden();
-    await panel.getByText('Spacing', { exact: true }).click();
-    await expect(panel.getByRole('radiogroup', { name: 'Line height', exact: true })).toBeVisible();
+    await expect(panel.getByRole('radiogroup', { name: 'Text transform', exact: true })).toBeVisible();
+    await panel.getByRole('radio', { name: 'Uppercase', exact: true }).click();
     await page.screenshot({ animations: 'disabled', path: `test-results/style-${theme}.png` });
     await page.keyboard.press('Escape');
     await bar.getByRole('button', { name: 'Fill', exact: true }).click();
@@ -148,9 +147,9 @@ for (const theme of ['light', 'dark'] as const) {
     await page.keyboard.press('Escape');
     await bar.getByRole('button', { name: 'Outline', exact: true }).click();
     const outline = page.getByRole('dialog', { name: 'Outline', exact: true });
-    const outlineStyle = outline.getByRole('radiogroup', { name: 'Outline style' });
+    const outlineStyle = outline.getByRole('radiogroup', { name: 'Dash preset' });
     const outlineBox = (await outlineStyle.boundingBox())!;
-    const selectedStyleBox = (await outlineStyle.getByRole('radio', { name: '—' }).locator('..').boundingBox())!;
+    const selectedStyleBox = (await outlineStyle.getByRole('radio', { name: 'Solid (0)' }).boundingBox())!;
     expect(selectedStyleBox.x).toBeGreaterThan(outlineBox.x);
     expect(selectedStyleBox.y).toBeGreaterThan(outlineBox.y);
     await page.screenshot({ animations: 'disabled', path: `test-results/outline-${theme}.png` });

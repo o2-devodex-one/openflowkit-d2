@@ -1,7 +1,7 @@
-import { IconArrowUpRight, IconCode, IconMovie, IconSparkles } from '@tabler/icons-react';
+import { IconArrowUpRight, IconCode, IconMovie } from '@tabler/icons-react';
 import type { Placement } from '../design-system/Popover';
 
-export type V2TipId = 'code' | 'connect' | 'assistant' | 'motion';
+export type V2TipId = 'code' | 'connect' | 'motion';
 
 interface V2TipCopy {
   readonly title: string;
@@ -23,8 +23,6 @@ export const V2_TIPS: Readonly<Record<V2TipId, V2TipCopy>> = {
     anchor: `${RAIL} button[aria-label="Diagram as code"]`, placement: 'left-start', action: 'Open Diagram as code', keys: '⌥C' },
   connect: { title: 'Connect them', text: 'Press A, then drag from one shape to the other.', icon: IconArrowUpRight,
     anchor: '[role="toolbar"][aria-label="Create"] button[aria-label^="Connector"]', placement: 'right-start' },
-  assistant: { title: 'Ask for changes in plain words', text: 'Bring your own key. The assistant drafts the edit; you review it.', icon: IconSparkles,
-    anchor: `${RAIL} button[aria-label="AI assistant"]`, placement: 'left-start', action: 'Open the assistant', keys: '⌘J' },
   motion: { title: 'Make it move', text: 'In Export: turn this page into a GIF, MP4 or animated SVG.', icon: IconMovie,
     anchor: '[role="toolbar"][aria-label="Share and export"]', placement: 'left-start', action: 'Animate this page' },
 };

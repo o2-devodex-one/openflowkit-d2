@@ -41,6 +41,7 @@ const SHARED_KERNEL = [
   path.join(srcDir, 'services', 'shapeLibrary'),
   // The Mermaid parsers feed the DSL hub's transpiler (services/dsl/mermaidToDsl).
   path.join(srcDir, 'services', 'mermaid'),
+  path.join(srcDir, 'services', 'd2'),
   // BYOK provider clients: pure fetch adapters (no DOM, no React).
   path.join(srcDir, 'services', 'ai'),
   // The pure agent surface: the editor hosts it (live bridge) and the MCP

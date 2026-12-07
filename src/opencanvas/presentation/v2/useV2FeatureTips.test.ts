@@ -6,7 +6,7 @@ import { useV2FeatureTips, type V2FeatureTipsOptions } from './useV2FeatureTips'
 
 const page = createTestDocument({ nodes: ['a', 'b', 'c'].map((id) => createTestNode(id)) }).pages[0]!;
 const base: V2FeatureTipsOptions = {
-  page, readOnly: false, rendererReady: true, selectedCount: 0, aiConfigured: false,
+  page, readOnly: false, rendererReady: true, selectedCount: 0,
   workspace: null, motionOpen: false, blocked: false, exported: false, announce: () => undefined,
 };
 

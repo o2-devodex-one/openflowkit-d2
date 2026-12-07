@@ -1,5 +1,5 @@
 import { createTransformSnapshot } from '../../domain/transforms/transformSelection';
-import { V2LaserTrail } from './V2LaserTrail';
+import { V2ShapeBadges } from './V2ShapeBadges';
 import { useV2CanvasWheel } from './useV2CanvasWheel';
 import { openCanvasContextMenu } from './v2CanvasContextMenu';
 import { editorStyle } from './v2EditorStyle';
@@ -18,9 +18,8 @@ import { useNavigate } from 'react-router-dom';
 import { Button, ErrorState } from '../design-system';
 import { V2StateHero } from './V2StateHero';
 import type { DocumentCommand } from '../../domain/commands/types';
-import type { ScenePage } from '../../domain/document/types';
+import type { SceneDocumentV1, ScenePage } from '../../domain/document/types';
 import type { Point2d } from '../../domain/geometry/types';
-import type { TransformResult } from '../../domain/transforms/types';
 import type { CanvasCamera } from '../../domain/camera/types';
 import {
   replaceSelection,
@@ -57,12 +56,13 @@ export interface V2EditingState {
 }
 
 interface V2CanvasHostProps {
+  readonly document?: SceneDocumentV1 | null;
   readonly page: ScenePage;
   readonly onRemoveIcons: () => void;
   readonly onSetIcon: (icon: IconChoice) => void;
   /** WebGL off: Diagram as code still works, so the fallback offers it. */
   readonly onOpenCode: () => void;
-  readonly onInspect: () => void;
+  readonly onSelectPage?: (pageId: string) => void;
   readonly hostRef: RefObject<PixiRendererHost | null>;
   readonly camera: CanvasCamera;
   readonly cameraRef: RefObject<CanvasCamera>;
@@ -72,19 +72,6 @@ interface V2CanvasHostProps {
   readonly toolRef: RefObject<V2Tool>;
   readonly tool: V2Tool;
   readonly toolConfigRef: RefObject<V2ToolConfig>;
-  /** Double-click on a chart opens its data panel (the page owns the panel). */
-  readonly onOpenChartData?: (nodeId: string) => boolean;
-  /** A plain click on a node, after it was selected (Map mode: open or close the box). */
-  readonly onNodeClick?: (nodeId: string) => void;
-  /** Read-only: a double-click or a drag on a node (Map: edit it in the model panel; explain why it does not move). */
-  readonly onNodeDoubleClick?: (nodeId: string) => void;
-  readonly onNodeDrag?: (nodeId: string) => void;
-  /** A click with the comment tool on the canvas itself (V2Comments opens a composer there). */
-  readonly onCommentClick?: (point: Point2d) => void;
-  /** A move, resize or turn being previewed, so what rides the shapes (comment pins) moves with them; null when it ends. */
-  readonly onTransformPreview?: (result: TransformResult | null, copy: boolean) => void;
-  /** The one selected model element has a deeper view: its name and the way in. */
-  readonly zoomInto?: { readonly name: string; readonly open: () => void } | null;
   readonly spacePanRef: RefObject<boolean>;
   readonly readOnlyRef: RefObject<boolean>;
   readonly gestureApiRef: RefObject<V2GestureApi | null>;
@@ -161,11 +148,6 @@ export function V2CanvasHost(props: V2CanvasHostProps): React.JSX.Element {
     selectedConnectorIdsRef: props.selectedConnectorIdsRef,
     toolRef: props.toolRef,
     toolConfigRef: props.toolConfigRef,
-    ...(props.onOpenChartData ? { onOpenChartData: props.onOpenChartData } : {}),
-    ...(props.onNodeClick ? { onNodeClick: props.onNodeClick } : {}),
-    ...(props.onNodeDoubleClick ? { onNodeDoubleClick: props.onNodeDoubleClick } : {}),
-    ...(props.onNodeDrag ? { onNodeDrag: props.onNodeDrag } : {}),
-    ...(props.onCommentClick ? { onCommentClick: props.onCommentClick } : {}),
     spacePanRef: props.spacePanRef,
     readOnlyRef: props.readOnlyRef,
     gestureApiRef: props.gestureApiRef,
@@ -181,8 +163,7 @@ export function V2CanvasHost(props: V2CanvasHostProps): React.JSX.Element {
     snapToGrid: props.snapToGrid,
     // Renderer preview is immediate; the context bar fades out while a shape moves or resizes
     // and returns, at the settled anchor, on drop.
-    onTransformPreview: (result, copy) => {
-      props.onTransformPreview?.(result, copy ?? false);
+    onTransformPreview: (result) => {
       const bar = props.sectionRef.current?.querySelector<HTMLElement>('[data-context-bar]');
       if (!bar) return;
       if (result) { bar.dataset.gesture = 'true'; return; }
@@ -385,7 +366,18 @@ export function V2CanvasHost(props: V2CanvasHostProps): React.JSX.Element {
       onContextMenu={(event) => openCanvasContextMenu(event, props.hostRef.current, props)}
     >
       <div ref={setViewport} className="ofk-v2-viewport" data-testid="v2-viewport" />
-      {props.tool === 'laser' ? <V2LaserTrail sectionRef={props.sectionRef} /> : null}
+      {!props.editing ? (
+        <V2ShapeBadges
+          document={props.document}
+          page={props.page}
+          camera={props.camera}
+          onSelectNode={(id) => {
+            props.applyConnectorSelection([]);
+            props.applySelection(replaceSelection([id]));
+          }}
+          onSelectPage={props.onSelectPage}
+        />
+      ) : null}
       {unavailableReason ? (
         <div className="ofk-v2-fallback" data-testid="v2-webgl-off" title={unavailableReason}>
           <ErrorState hero={<V2StateHero kind="no-canvas" />}
@@ -420,10 +412,12 @@ export function V2CanvasHost(props: V2CanvasHostProps): React.JSX.Element {
       ) : null}
       {contextAnchor ? (
         <V2ContextBar
+          document={props.document}
           page={props.page}
           nodeIds={props.selection.nodeIds}
           connectorId={props.selectedConnectorId}
           commit={props.commit}
+          onSelectPage={props.onSelectPage}
           onStylePreview={(patch) => {
             if (!patch) { props.hostRef.current?.setTransformPreview(null); return; }
             const snapshot = createTransformSnapshot(props.page, props.selection.nodeIds);
@@ -440,24 +434,12 @@ export function V2CanvasHost(props: V2CanvasHostProps): React.JSX.Element {
             const selected = props.selection.nodeIds
               .map((id) => props.page.nodes.find((node) => node.id === id))
               .filter((node): node is NonNullable<typeof node> => Boolean(node));
-            // Ink lives in content: keep it apart from the shape/text presets.
-            if (selected.length > 0 && selected.every((node) => node.kind === 'pen'
-              || node.kind === 'highlighter' || node.kind === 'line' || node.kind === 'arrow')) {
-              stylePresetsRef.current.ink = { ...stylePresetsRef.current.ink, ...patch };
-              return;
-            }
             const kind = selected.every((node) => node.kind === 'text') ? 'text' : 'shape';
             stylePresetsRef.current[kind] = { ...stylePresetsRef.current[kind], ...patch };
           }}
           onConnectorStyleCommitted={(patch) => {
             stylePresetsRef.current.connector = connectorAppearanceWithPatch(stylePresetsRef.current.connector, patch);
           }}
-          {...(props.onOpenChartData && props.selection.nodeIds.length === 1
-            && props.page.nodes.find((node) => node.id === props.selection.nodeIds[0])?.kind === 'chart'
-            ? { onOpenChartData: () => props.onOpenChartData!(props.selection.nodeIds[0]!) }
-            : {})}
-          {...(props.zoomInto && props.selection.nodeIds.length === 1 ? { zoomInto: props.zoomInto } : {})}
-          onInspect={props.onInspect}
           onOpenMenu={(rect) => {
             const at = { x: rect.left, y: rect.bottom + 6, trigger: { left: rect.left, top: rect.top, width: rect.width, height: rect.height } };
             props.onContextMenu(props.selectedConnectorId ? { kind: 'connector', id: props.selectedConnectorId, ...at } : { kind: 'nodes', ...at });

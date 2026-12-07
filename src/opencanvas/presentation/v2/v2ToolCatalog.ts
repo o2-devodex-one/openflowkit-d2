@@ -1,40 +1,41 @@
 import {
-  IconArrowCurveLeft, IconArrowUpRight, IconChartArea, IconChartBar, IconChartDots, IconChartDonut, IconChartLine,
-  IconChartPie, IconChartRadar, IconCornerDownRight, IconGridDots, IconLayoutGrid, IconNote,
+  IconArrowLeft,
+  IconArrowRight,
+  IconArrowsHorizontal,
+  IconBox,
+  IconCode,
+  IconHandStop,
+  IconLayoutGrid,
+  IconListDetails,
+  IconMarkdown,
+  IconMathFunction,
+  IconMinus,
+  IconPhoto,
+  IconPointer,
+  IconSchema,
   IconTable,
+  IconTypography,
 } from '@tabler/icons-react';
+import type { D2ConnectionOp, D2TextKind } from '../../../dsl/d2/d2Catalog';
 import type { ConnectorRouteKind } from '../../domain/document/types';
-import type { ChartKind } from '../../domain/nodes/chartNodePresentation';
 import type { LibraryShape, ShapeKind } from '../../domain/nodes/shapeNode';
 import type { IconComponent } from '../design-system/Icon';
 import { pathIcon, shapeIcon } from './shapeIcon';
-import {
-  IconAlertTriangle, IconAlignBoxLeftTop, IconAlignLeft, IconBrowser, IconCircleDot,
-  IconDeviceMobile, IconDeviceTablet, IconEraser, IconFlare, IconForms, IconFrame, IconHeading, IconHighlight,
-  IconInputSearch, IconLayoutBottombar, IconLayoutList, IconLayoutNavbar, IconLayoutSidebar,
-  IconPencil, IconPhoto, IconRectangle, IconSelect, IconSquareCheck, IconTabs, IconToggleRight,
-  IconUserCircle, IconHandStop, IconMessageCircle, IconPhotoPlus, IconPointer,
-} from '@tabler/icons-react';
-import type { FramePreset } from '../../domain/nodes/framePreset';
-import { WIDGETS, type WidgetKind } from '../../domain/nodes/widgetNodePresentation';
 
-// The rail's data: which tools exist, what a flyout offers, and how a picked
-// option maps onto the document. Keeping it here lets the toolbar, the keyboard
-// and the agent all name the same things.
+// The rail's data: every tool, shape, connector, and D2 object maps directly to valid D2 syntax.
 
 export type V2Tool =
-  | 'select' | 'hand' | 'comment'
-  | 'rectangle' | 'ellipse'
-  /** A rectangle drawn 1:1: not a node kind, only a gesture that keeps the sides equal. */
+  | 'select'
+  | 'hand'
+  | 'rectangle'
+  | 'ellipse'
+  /** A rectangle drawn 1:1 -> D2 `shape: square`. */
   | 'square'
   | 'shape'
   | 'connector'
-  | 'text'
-  | 'pen' | 'highlighter'
-  | 'eraser' | 'laser';
+  | 'text';
 
-export type V2ConnectorTool = 'arrow' | 'elbow' | 'curve';
-export type V2ChartKind = ChartKind;
+export type V2ConnectorTool = 'forward' | 'bidirectional' | 'line' | 'backward';
 
 export interface V2ToolConfig {
   /** Last shape picked in the shapes flyout; the `shape` tool draws it. */
@@ -43,7 +44,7 @@ export interface V2ToolConfig {
   readonly connector: V2ConnectorTool;
 }
 
-export const DEFAULT_TOOL_CONFIG: V2ToolConfig = { shape: 'diamond', connector: 'arrow' };
+export const DEFAULT_TOOL_CONFIG: V2ToolConfig = { shape: 'diamond', connector: 'forward' };
 
 export type TablerIcon = IconComponent;
 
@@ -60,45 +61,64 @@ export interface ToolSection<T extends string> {
 }
 
 /**
- * The picker's shapes: what diagrams actually use. The rest of the library
- * (3D, icon-like, brackets…) still draws for old documents and DSL words; it is
- * just not offered. Each cell's icon is the shape's own outline.
+ * The 15 non-basic D2 shapes (alongside Square, Rectangle, and Oval = all 18 official D2 shapes).
  */
 const PICKER_SHAPES: readonly (readonly [LibraryShape, string])[] = [
-  ['diamond', 'Diamond'], ['triangle', 'Triangle'], ['circle', 'Circle'], ['parallelogram', 'Parallelogram'],
-  ['trapezoid', 'Trapezoid'], ['hexagon', 'Hexagon'], ['octagon', 'Octagon'], ['cylinder', 'Cylinder'],
-  ['document', 'Document'], ['page', 'Note'], ['speech-bubble', 'Speech bubble'], ['cloud', 'Cloud'],
-  ['folder', 'Folder'], ['rounded', 'Rounded rectangle'], ['capsule', 'Pill'], ['chevron', 'Chevron'],
-  ['pentagon-tag', 'Tag'], ['arrow-right', 'Arrow'], ['star', 'Star'],
+  ['circle', 'Circle'],
+  ['diamond', 'Diamond'],
+  ['parallelogram', 'Parallelogram'],
+  ['hexagon', 'Hexagon'],
+  ['cylinder', 'Cylinder'],
+  ['queue', 'Queue'],
+  ['package', 'Package'],
+  ['step', 'Step'],
+  ['callout', 'Callout'],
+  ['stored_data', 'Stored data'],
+  ['person', 'Person'],
+  ['c4-person', 'C4 Person'],
+  ['page', 'Page'],
+  ['document', 'Document'],
+  ['cloud', 'Cloud'],
 ];
 
-export const SHAPE_OPTIONS: readonly ToolOption<ShapeKind>[] = PICKER_SHAPES.map(([id, label]) => ({ id, label, icon: shapeIcon(id) }));
+export const SHAPE_OPTIONS: readonly ToolOption<ShapeKind>[] = PICKER_SHAPES.map(([id, label]) => ({
+  id,
+  label,
+  icon: shapeIcon(id),
+}));
 
 export const CONNECTOR_OPTIONS: readonly ToolOption<V2ConnectorTool>[] = [
-  { id: 'arrow', label: 'Arrow', icon: IconArrowUpRight },
-  { id: 'elbow', label: 'Elbow', icon: IconCornerDownRight },
-  { id: 'curve', label: 'Curve', icon: IconArrowCurveLeft },
+  { id: 'forward', label: 'Arrow (->)', icon: IconArrowRight },
+  { id: 'bidirectional', label: 'Bidirectional (<->)', icon: IconArrowsHorizontal },
+  { id: 'line', label: 'Line (--)', icon: IconMinus },
+  { id: 'backward', label: 'Reverse (<-)', icon: IconArrowLeft },
 ];
 
-/** Pointer flyout: ways to point at the canvas without drawing on it. */
+export const CONNECTOR_D2_SPEC: Readonly<
+  Record<V2ConnectorTool, { readonly op: D2ConnectionOp; readonly markerStart: string; readonly markerEnd: string }>
+> = {
+  forward: { op: '->', markerStart: 'none', markerEnd: 'triangle' },
+  bidirectional: { op: '<->', markerStart: 'triangle', markerEnd: 'triangle' },
+  line: { op: '--', markerStart: 'none', markerEnd: 'none' },
+  backward: { op: '<-', markerStart: 'triangle', markerEnd: 'none' },
+};
+
+export const CONNECTOR_ROUTE: Readonly<Record<V2ConnectorTool, ConnectorRouteKind>> = {
+  forward: 'orthogonal',
+  bidirectional: 'orthogonal',
+  line: 'orthogonal',
+  backward: 'orthogonal',
+};
+
+/** Pointer flyout: Select and Hand. */
 export const POINTER_OPTIONS: readonly ToolOption<V2Tool>[] = [
   { id: 'select', label: 'Select', icon: IconPointer, shortcut: 'V' },
   { id: 'hand', label: 'Hand', icon: IconHandStop, shortcut: 'H' },
-  { id: 'comment', label: 'Comment', icon: IconMessageCircle, shortcut: 'C' },
 ];
 
-/** Draw flyout: freehand marks, and the tools that remove or point at them. */
-export const DRAW_OPTIONS: readonly ToolOption<V2Tool>[] = [
-  { id: 'pen', label: 'Pen', icon: IconPencil, shortcut: 'P' },
-  { id: 'highlighter', label: 'Highlighter', icon: IconHighlight, shortcut: '⇧P' },
-  { id: 'eraser', label: 'Eraser', icon: IconEraser, shortcut: 'X' },
-  { id: 'laser', label: 'Laser pointer', icon: IconFlare, shortcut: 'K' },
-];
-
-/** A 1:1 box in the outline stroke of its siblings (the Rectangle icon is wider than tall). */
+/** A 1:1 box in the outline stroke of its siblings. */
 const SquareIcon = pathIcon('M4.75 4.75h14.5v14.5H4.75z');
 
-/** Shapes flyout: R and O arm their own tools; the library grid arms the shape tool. */
 type V2ShapePick = ShapeKind | 'tool:square' | 'tool:rectangle' | 'tool:ellipse';
 export const SHAPE_SECTIONS: readonly ToolSection<V2ShapePick>[] = [
   {
@@ -106,81 +126,47 @@ export const SHAPE_SECTIONS: readonly ToolSection<V2ShapePick>[] = [
     options: [
       { id: 'tool:square', label: 'Square', icon: SquareIcon },
       { id: 'tool:rectangle', label: 'Rectangle', icon: shapeIcon('rectangle'), shortcut: 'R' },
-      { id: 'tool:ellipse', label: 'Ellipse', icon: shapeIcon('ellipse'), shortcut: 'O' },
+      { id: 'tool:ellipse', label: 'Oval', icon: shapeIcon('ellipse'), shortcut: 'O' },
     ],
   },
-  { title: 'All shapes', options: SHAPE_OPTIONS },
+  { title: 'D2 shapes', options: SHAPE_OPTIONS },
 ];
 
-export const CHART_OPTIONS: readonly ToolOption<V2ChartKind>[] = [
-  { id: 'table', label: 'Table', icon: IconTable },
-  { id: 'quadrant', label: 'Quadrant', icon: IconLayoutGrid },
-  { id: 'bar', label: 'Bar chart', icon: IconChartBar },
-  { id: 'line', label: 'Line chart', icon: IconChartLine },
-  { id: 'area', label: 'Area chart', icon: IconChartArea },
-  { id: 'scatter', label: 'Scatter plot', icon: IconChartDots },
-  { id: 'pie', label: 'Pie chart', icon: IconChartPie },
-  { id: 'donut', label: 'Donut chart', icon: IconChartDonut },
-  { id: 'radar', label: 'Radar chart', icon: IconChartRadar },
-  { id: 'heatmap', label: 'Heatmap', icon: IconGridDots },
+export const TEXT_CODE_OPTIONS: readonly ToolOption<D2TextKind>[] = [
+  { id: 'text', label: 'Plain text', icon: IconTypography, shortcut: 'T' },
+  { id: 'markdown', label: 'Markdown', icon: IconMarkdown },
+  { id: 'code', label: 'Code block', icon: IconCode },
+  { id: 'latex', label: 'LaTeX', icon: IconMathFunction },
 ];
 
-/** The route a picked connector tool draws. The arrow goes where it is dragged,
- * like its icon; elbows are asked for. Bends come from dragging a segment. */
-export const CONNECTOR_ROUTE: Readonly<Record<V2ConnectorTool, ConnectorRouteKind>> = {
-  arrow: 'direct',
-  elbow: 'orthogonal',
-  curve: 'bezier',
-};
+export type V2MoreItem =
+  | 'd2:sql_table'
+  | 'd2:class'
+  | 'd2:sequence'
+  | 'd2:grid'
+  | 'd2:container'
+  | 'd2:image'
+  | `text:${D2TextKind}`;
 
-/** An Insert pick names its group, so one panel can hold media, charts, frames and widgets. */
-export type V2MoreItem = `frame:${FramePreset}` | `widget:${WidgetKind}` | `chart:${V2ChartKind}` | 'insert:sticky';
-type V2InsertPick = V2MoreItem | 'insert:image';
-
-/** A progress bar: Tabler's progress icons are spinners. */
-const IconProgressBar = pathIcon('M5 9h14a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6zM6 12h7');
-/** A card: image band on top, a title line under it. */
-const IconCard = pathIcon('M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM4 11h16M7 15h7');
-
-// Insert keeps the common picks; every chart kind, frame and widget still draws
-// from code and old files, and the chart style bar still switches between all of them.
-const INSERT_CHARTS: readonly V2ChartKind[] = ['table', 'quadrant', 'bar', 'line', 'pie'];
-
-/** Insert: everything placed whole rather than drawn. One panel, sections, no second level. */
-export const INSERT_SECTIONS: readonly ToolSection<V2InsertPick>[] = [
+export const INSERT_SECTIONS: readonly ToolSection<V2MoreItem>[] = [
   {
-    title: 'Media',
+    title: 'D2 Objects',
     options: [
-      { id: 'insert:image', label: 'Upload image', icon: IconPhotoPlus, shortcut: '⇧I' },
-      { id: 'insert:sticky', label: 'Sticky note', icon: IconNote, shortcut: 'N' },
+      { id: 'd2:sql_table', label: 'SQL Table', icon: IconTable },
+      { id: 'd2:class', label: 'UML Class', icon: IconListDetails },
+      { id: 'd2:sequence', label: 'Sequence Diagram', icon: IconSchema },
+      { id: 'd2:grid', label: 'Grid Diagram', icon: IconLayoutGrid },
+      { id: 'd2:container', label: 'Container', icon: IconBox },
     ],
   },
   {
-    title: 'Charts',
-    options: CHART_OPTIONS.filter((option) => INSERT_CHARTS.includes(option.id))
-      .map((option) => ({ ...option, id: `chart:${option.id}` as const })),
-  },
-  {
-    title: 'Frames',
+    title: 'Icons & Images',
     options: [
-      { id: 'frame:frame', label: 'Frame', icon: IconFrame, shortcut: 'F' },
-      { id: 'frame:phone', label: 'Phone', icon: IconDeviceMobile },
-      { id: 'frame:tablet', label: 'Tablet', icon: IconDeviceTablet },
-      { id: 'frame:browser', label: 'Browser', icon: IconBrowser },
+      { id: 'd2:image', label: 'Image (URL)', icon: IconPhoto },
     ],
   },
   {
-    title: 'Wireframe',
-    // Four rows of five: fields, choices and status, navigation, content.
-    options: ([
-      ['button', IconRectangle], ['input', IconForms], ['textarea', IconAlignBoxLeftTop], ['search', IconInputSearch],
-      ['dropdown', IconSelect],
-      ['checkbox', IconSquareCheck], ['radio', IconCircleDot], ['toggle', IconToggleRight],
-      ['progress', IconProgressBar], ['alert', IconAlertTriangle],
-      ['navbar', IconLayoutNavbar], ['tabs', IconTabs], ['sidebar', IconLayoutSidebar], ['tabbar', IconLayoutBottombar],
-      ['list', IconLayoutList],
-      ['heading', IconHeading], ['paragraph', IconAlignLeft], ['image', IconPhoto], ['avatar', IconUserCircle],
-      ['card', IconCard],
-    ] as const).map(([widget, icon]) => ({ id: `widget:${widget}` as const, label: WIDGETS[widget].name, icon })),
+    title: 'Text & Code',
+    options: TEXT_CODE_OPTIONS.map((option) => ({ ...option, id: `text:${option.id}` as const })),
   },
 ];

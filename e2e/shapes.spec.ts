@@ -24,12 +24,12 @@ test('draws a library shape, connects it, restyles it and undoes', async ({ page
   await page.goto('/');
   await page.getByTestId('v2-canvas').focus();
 
-  // Pick the star from the flyout, then place it.
+  // Pick the hexagon from the flyout, then place it.
   await page.getByRole('button', { name: 'Shapes options' }).click();
-  await page.getByRole('option', { name: 'Star' }).click();
+  await page.getByRole('option', { name: 'Hexagon' }).click();
   await page.mouse.click(420, 320);
   await expect.poll(async () => (await state(page)).nodes.length).toBe(1);
-  expect((await doc(page)).pages[0].nodes[0]!.content.shape).toBe('star');
+  expect((await doc(page)).pages[0].nodes[0]!.content.shape).toBe('hexagon');
 
   // Two more shapes with the plain tools (Escape first: a selected blank shape would
   // swallow the tool letter as type-to-edit).

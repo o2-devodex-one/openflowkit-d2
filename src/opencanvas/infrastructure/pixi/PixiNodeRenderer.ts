@@ -69,6 +69,15 @@ interface PaintLayer {
   readonly labels: Container;
 }
 
+function applyTextTransform(text: string, transform: NodeStyle['textTransform']): string {
+  if (transform === 'uppercase') return text.toUpperCase();
+  if (transform === 'lowercase') return text.toLowerCase();
+  if (transform === 'title') {
+    return text.replace(/\b\w/g, (ch) => ch.toUpperCase());
+  }
+  return text;
+}
+
 /** Sub-labels use the node's family/colour at a fixed smaller size. */
 function subLabelStyle(style: NodeStyle): NodeStyle {
   return { ...style, ...SUBLABEL_FONT, textDecoration: 'none' };
@@ -237,6 +246,30 @@ export class PixiNodeRenderer {
       // draw into the shared graphics and would each need an alpha argument.
       const alpha = style.opacity;
       const customPath = typeof node.content.customSvgPath === 'string' ? node.content.customSvgPath : undefined;
+      if (style.multiple) {
+        for (const offset of [8, 4]) {
+          drawPixiNodeOutline(target, renderedShape, node.size,
+            { ...matrix, tx: matrix.tx + offset, ty: matrix.ty - offset }, customPath, style.cornerRadius);
+          target.fill({ color: fill, alpha: alpha * fillPaint.alpha });
+          if (style.strokeWidth > 0) target.stroke({ color: stroke, width: style.strokeWidth, alpha: alpha * strokePaint.alpha });
+        }
+      }
+      if (style.is3d && (renderedShape === 'rectangle' || renderedShape === 'square' || renderedShape === 'hexagon')) {
+        const dx = 10;
+        const dy = -10;
+        const w = node.size.width;
+        const h = node.size.height;
+        const topFace = [
+          { x: 0, y: 0 }, { x: dx, y: dy }, { x: w + dx, y: dy }, { x: w, y: 0 },
+        ].map((p) => applyMatrixToPoint(matrix, p));
+        const rightFace = [
+          { x: w, y: 0 }, { x: w + dx, y: dy }, { x: w + dx, y: h + dy }, { x: w, y: h },
+        ].map((p) => applyMatrixToPoint(matrix, p));
+        target.poly(topFace.flatMap((p) => [p.x, p.y])).fill({ color: fill, alpha: alpha * 0.85 * fillPaint.alpha })
+          .stroke({ color: stroke, width: Math.max(1, style.strokeWidth), alpha: alpha * strokePaint.alpha });
+        target.poly(rightFace.flatMap((p) => [p.x, p.y])).fill({ color: fill, alpha: alpha * 0.72 * fillPaint.alpha })
+          .stroke({ color: stroke, width: Math.max(1, style.strokeWidth), alpha: alpha * strokePaint.alpha });
+      }
       if (style.shadow && fillPaint.alpha > 0) {
         drawPixiNodeOutline(target, renderedShape, node.size,
           { ...matrix, tx: matrix.tx + 2, ty: matrix.ty + 4 }, customPath, style.cornerRadius);
@@ -253,6 +286,13 @@ export class PixiNodeRenderer {
         });
       } else if (style.strokeWidth > 0) {
         target.stroke({ color: stroke, width: style.strokeWidth, alpha: alpha * strokePaint.alpha });
+      }
+      if (style.doubleBorder && style.strokeWidth > 0 && node.size.width > 16 && node.size.height > 16) {
+        const inset = 5;
+        const innerSize = { width: node.size.width - inset * 2, height: node.size.height - inset * 2 };
+        const innerMatrix = { ...matrix, tx: matrix.tx + matrix.a * inset + matrix.c * inset, ty: matrix.ty + matrix.b * inset + matrix.d * inset };
+        drawPixiNodeOutline(target, renderedShape, innerSize, innerMatrix, customPath, Math.max(0, style.cornerRadius - 3));
+        target.stroke({ color: stroke, width: Math.max(1, style.strokeWidth * 0.75), alpha: alpha * strokePaint.alpha });
       }
       // Inner lines (venn lens, target rings, note fold) ride the same stroke.
       if (detailLevel !== 'overview' && style.strokeWidth > 0) {
@@ -273,7 +313,8 @@ export class PixiNodeRenderer {
         mediaState: 'none',
       });
       if (detailLevel === 'overview') continue;
-      const labelText = typeof node.content.label === 'string' ? node.content.label : node.id;
+      const rawLabel = typeof node.content.label === 'string' ? node.content.label : node.id;
+      const labelText = applyTextTransform(rawLabel, style.textTransform);
       const sizing = resolveLabelSizing(node, style);
       const baseLayout = resolveNodeContentLayout(node.content);
       // Style keys win over the stored content layout: one place to set alignment.

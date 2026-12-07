@@ -1,18 +1,16 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { V2CanvasWelcome } from './V2Workspace';
 
-// jsdom has no ResizeObserver; the welcome moves its arrows out of the centre with one.
 vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
 
-function Where(): React.JSX.Element { return <p data-testid="at">{useLocation().pathname}</p>; }
-
 describe('V2CanvasWelcome', () => {
-  it('offers a GitHub repo as one more way to start, opening its map', () => {
-    render(<MemoryRouter initialEntries={['/d/x']}><Routes><Route path="*" element={<><V2CanvasWelcome onOpen={vi.fn()} /><Where /></>} /></Routes></MemoryRouter>);
-    fireEvent.change(screen.getByRole('textbox', { name: 'Map a GitHub repo' }), { target: { value: 'github.com/acme/shop' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Map repo' }));
-    expect(screen.getByTestId('at')).toHaveTextContent('/map/github/acme/shop');
+  it('offers Diagram as code and templates, without Architecture model or GitHub repo map', () => {
+    const onOpen = vi.fn();
+    render(<MemoryRouter initialEntries={['/d/x']}><Routes><Route path="*" element={<V2CanvasWelcome onOpen={onOpen} />} /></Routes></MemoryRouter>);
+    expect(screen.getByRole('button', { name: 'Diagram as code' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Architecture model' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Map a GitHub repo' })).toBeNull();
   });
 });

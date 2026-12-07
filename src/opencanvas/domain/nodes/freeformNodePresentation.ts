@@ -99,12 +99,13 @@ export function resolveFreeformNodePresentation(node: SceneNode): FreeformNodePr
     };
   }
   if (node.kind === 'image') {
+    const rawOpacity = typeof node.appearance.opacity === 'number' ? node.appearance.opacity : node.content.transparency;
     return {
       kind: 'image',
       label: presentationString(node.content.label, 'Image'),
-      sourceUrl: safeImageUrl(node.content.imageUrl),
+      sourceUrl: safeImageUrl(node.content.imageUrl ?? node.content.sourceUrl ?? node.content.d2IconUrl),
       assetId: optionalPresentationString(node.content.imageAssetId) ?? null,
-      opacity: opacity(node.content.transparency),
+      opacity: opacity(rawOpacity),
     };
   }
   // Renderer-exact Mermaid output is inline SVG markup; on a canvas that

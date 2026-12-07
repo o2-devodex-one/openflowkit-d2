@@ -147,7 +147,7 @@ describe('resolveNodeStyle', () => {
       opacity: 0.5, shadow: true,
     } }));
     expect(style).toMatchObject({
-      fill: '#ff0000', stroke: 'transparent', strokeWidth: 24, cornerRadius: 0, fontSize: 96,
+      fill: '#ff0000', stroke: 'transparent', strokeWidth: 24, cornerRadius: 0, fontSize: 100,
       fontFamily: 'mono', fontWeight: 700, fontStyle: 'italic', textDecoration: 'underline',
       textAlign: 'end', textVerticalAlign: 'bottom', lineHeight: 2, letterSpacing: 0.1, textPadding: 4,
       opacity: 0.5, shadow: true,
