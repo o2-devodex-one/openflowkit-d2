@@ -65,8 +65,6 @@ export function useMapMotion({ mapPage, emptyPage, scene, model, hostRef, camera
   const updateRef = useRef(updateCamera);
   useEffect(() => { updateRef.current = updateCamera; });
   const mine = useRef<CanvasCamera | null>(null);
-  // The sink reads the refs when a frame runs, never during render.
-  // eslint-disable-next-line react-hooks/refs
   const [player] = useState(() => {
     const self: MapMotionPlayer = new MapMotionPlayer({
       frame: (frame, camera) => {

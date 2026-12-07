@@ -15,7 +15,7 @@ export async function dslLink(dsl: string, appHref: string, title?: string): Pro
 
 export async function encodeDslPayload(dsl: string): Promise<string> {
   const source = new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(new TextEncoder().encode(dsl)); controller.close(); } });
-  const reader = source.pipeThrough(new CompressionStream('deflate-raw')).getReader();
+  const reader = source.pipeThrough(new CompressionStream('deflate-raw') as ReadableWritablePair<Uint8Array, Uint8Array>).getReader();
   let binary = '';
   for (;;) {
     const { done, value } = await reader.read();
@@ -32,7 +32,7 @@ export async function decodeDslPayload(payload: string | null): Promise<string> 
   try { bytes = Uint8Array.from(atob(payload.replace(/-/g, '+').replace(/_/g, '/')), (char) => char.charCodeAt(0)); }
   catch { throw new Error('The link is damaged (not valid base64url).'); }
   const source = new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(bytes); controller.close(); } });
-  const reader = source.pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  const reader = source.pipeThrough(new DecompressionStream('deflate-raw') as ReadableWritablePair<Uint8Array, Uint8Array>).getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
   try {
@@ -45,7 +45,7 @@ export async function decodeDslPayload(payload: string | null): Promise<string> 
     }
   } catch (error) {
     if (error instanceof RangeError) throw error;
-    throw new Error('The link is damaged (the diagram is not validly compressed).');
+    throw new Error('The link is damaged (the diagram is not validly compressed).', { cause: error });
   }
   const all = new Uint8Array(size);
   let at = 0;

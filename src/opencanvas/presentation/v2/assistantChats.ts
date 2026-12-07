@@ -60,7 +60,7 @@ const settle = (messages: readonly unknown[]): ChatMessage[] => messages.filter(
 
 /** Reads what localStorage held; a bare array is the one-thread format before chats. */
 export function readChatStore(raw: string | null, mint: () => string, now = Date.now()): ChatStore {
-  let parsed: unknown = null;
+  let parsed: unknown;
   try { parsed = raw ? JSON.parse(raw) : null; } catch { parsed = null; }
   if (Array.isArray(parsed)) {
     const messages = settle(parsed);

@@ -1,1 +1,1 @@
-npx lint-staged
+if command -v npx >/dev/null; then npx lint-staged; else bunx --bun lint-staged; fi

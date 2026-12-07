@@ -55,7 +55,7 @@ const INLINE_DSL = 12_000;
 const mint = (): string => crypto.randomUUID();
 
 function load(documentId: string | null): ChatStore {
-  let raw: string | null = null;
+  let raw: string | null;
   try { raw = documentId ? localStorage.getItem(STORE + documentId) : null; } catch { raw = null; }
   return readChatStore(raw, mint);
 }

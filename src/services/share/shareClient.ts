@@ -27,7 +27,7 @@ async function call(fetcher: typeof fetch, url: string, init: RequestInit): Prom
 async function uploadShare(
   body: Uint8Array, turnstileToken: string, origin = SHARE_ORIGIN, fetcher: typeof fetch = fetch,
 ): Promise<{ id: string; deleteToken: string }> {
-  const response = await call(fetcher, `${origin}/s`, { method: 'POST', body, headers: { 'X-Turnstile-Token': turnstileToken } });
+  const response = await call(fetcher, `${origin}/s`, { method: 'POST', body: body as BodyInit, headers: { 'X-Turnstile-Token': turnstileToken } });
   if (response.status === 413) throw new ShareError('too-large', 'This diagram is too big to share as a link.');
   if (response.status === 403) throw new ShareError('turnstile', 'The human check failed. Try again.');
   if (response.status === 429) throw new ShareError('rate-limited', 'Too many links from this network. Wait a minute and try again.');

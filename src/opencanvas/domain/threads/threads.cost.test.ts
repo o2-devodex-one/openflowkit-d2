@@ -40,13 +40,13 @@ describe('carrying threads through history', () => {
       after: { ...before, transform: { ...before.transform, translation: { x: 50, y: 50 } } },
     };
     rebuilt.length = 0;
-    let history = commitDocumentCommand(createDocumentHistory(document), move);
+    const history = commitDocumentCommand(createDocumentHistory(document), move);
     expect(rebuilt).toContain('page-1');
     expect(rebuilt).not.toContain('page-2');
     expect(history.present.pages[0]!.threads![0]!.anchor.point).toEqual({ x: 55, y: 55 });
 
     rebuilt.length = 0;
-    history = redoDocumentCommand(undoDocumentCommand(history));
+    redoDocumentCommand(undoDocumentCommand(history));
     expect(rebuilt).not.toContain('page-2');
   });
 });

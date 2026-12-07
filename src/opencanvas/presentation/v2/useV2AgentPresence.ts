@@ -126,8 +126,6 @@ export class CursorMotion {
 }
 
 export function useV2AgentPresence({ hostRef, cameraRef, working }: Options) {
-  // The loop reads the refs when a frame runs, never during render.
-  // eslint-disable-next-line react-hooks/refs
   const [motion] = useState(() => new CursorMotion(() => cameraRef.current, () => hostRef.current?.getViewportSize() ?? { width: 800, height: 600 }));
   const cursorRef = useCallback((el: HTMLDivElement | null) => motion.attach(el), [motion]);
   useEffect(() => { motion.working(working); }, [motion, working]);

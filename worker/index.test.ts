@@ -29,7 +29,7 @@ beforeEach(() => {
 const usage = () => quota.storage.values.get('usage') as { bytes: number; month: string; uploads: number } | undefined;
 
 const post = (body: Uint8Array | string, headers: Record<string, string> = {}) =>
-  new Request('https://share.openflowkit.com/s', { method: 'POST', body, headers: { 'X-Turnstile-Token': 'tok', ...headers } });
+  new Request('https://share.openflowkit.com/s', { method: 'POST', body: body as BodyInit, headers: { 'X-Turnstile-Token': 'tok', ...headers } });
 /** Our envelope's shape: version byte 1, then at least IV + tag. */
 const envelope = (length = 40, fill = 7): Uint8Array => { const bytes = new Uint8Array(length).fill(fill); bytes[0] = 1; return bytes; };
 const upload = async (body: Uint8Array | string = envelope()) => {

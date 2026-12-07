@@ -236,14 +236,14 @@ export class LiveBridge {
     } catch (error) {
       // Slow is not gone: a holder busy with a big layout keeps the canvas; only a closed or reset socket hands the port over.
       if ((error as { code?: string }).code === 'ETIMEDOUT') {
-        throw new Error(`The OpenFlowKit MCP server that holds the canvas did not answer "${op}" in time. Check the canvas (get_document) before repeating it.`);
+        throw new Error(`The OpenFlowKit MCP server that holds the canvas did not answer "${op}" in time. Check the canvas (get_document) before repeating it.`, { cause: error });
       }
       // The holder exited: take the port now, so the editor re-pairs with this server.
       this.holder = null;
       await this.start().catch(() => undefined);
       throw new Error(this.server
         ? `The OpenFlowKit MCP server that held the canvas exited during "${op}"; this one holds port ${port} now and the editor re-pairs by itself within seconds. Check the canvas (get_document) before repeating "${op}".`
-        : `The OpenFlowKit MCP server on port ${port} did not answer "${op}".`);
+        : `The OpenFlowKit MCP server on port ${port} did not answer "${op}".`, { cause: error });
     }
     const body = reply.body as { ok?: boolean; output?: unknown; error?: string; health?: BridgeHealth } | null;
     if (body?.health && this.holder) this.holder = body.health;

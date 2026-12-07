@@ -153,7 +153,7 @@ export function readDeclaration(tokens: readonly StToken[]): Declaration | null 
   const kind = KIND_BY_WORD[kindWord];
   if (!kind) return null;
   index += 1;
-  let name = '';
+  let name: string;
   if (tokens[index]?.kind === 'string') {
     name = tokens[index]!.value;
     index += 1;
@@ -182,7 +182,7 @@ export function readRelation(tokens: readonly StToken[]): { from: string | null;
   const left = head.slice(0, arrow);
   const from = left.length > 0 ? left.map((token) => token.value).join(' ') : null;
   const right = head.slice(arrow + 1);
-  let to = '';
+  let to: string;
   const strings: string[] = [];
   if (right[0]?.kind === 'string') {
     to = right[0]!.value;

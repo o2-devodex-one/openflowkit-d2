@@ -10,7 +10,7 @@ import {
 function fakeLocks() {
   let holder: object | null = null;
   const queue: (() => void)[] = [];
-  const grant = (callback: LockGrantedCallback, resolve: (value: unknown) => void, reject: (error: unknown) => void, me: object) => {
+  const grant = (callback: LockGrantedCallback<unknown>, resolve: (value: unknown) => void, reject: (error: unknown) => void, me: object) => {
     holder = me;
     const release = () => { if (holder === me) { holder = null; queue.shift()?.(); } };
     Promise.resolve(callback({ name: 'ofk-agent-bridge', mode: 'exclusive' } as Lock)).then(
@@ -20,7 +20,7 @@ function fakeLocks() {
   };
   const steals = new Map<object, (error: unknown) => void>();
   const locks = {
-    request: (_name: string, options: LockOptions, callback: LockGrantedCallback) => new Promise((resolve, reject) => {
+    request: (_name: string, options: LockOptions, callback: LockGrantedCallback<unknown>) => new Promise((resolve, reject) => {
       const me = {};
       steals.set(me, reject);
       if (options.steal) {
