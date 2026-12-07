@@ -1,425 +1,169 @@
 <p align="center">
-  <a href="https://app.openflowkit.com"><img src="public/Logo_openflowkit.svg" width="72" height="72" alt="OpenFlowKit logo"></a>
+  <img src="public/Logo_openflowkit.svg" width="72" height="72" alt="OpenFlowKit logo">
 </p>
 
-<h1 align="center">OpenFlowKit</h1>
+<h1 align="center">OpenFlowKit D2</h1>
 
 <p align="center">
-  <b>Architecture diagrams you draw, write as code, or hand to your agent.</b><br>
-  Free, open source and local-first. Paste a GitHub repo and get its map, every arrow cited to a line of code.
-</p>
-
-<p align="center">
-  <a href="https://app.openflowkit.com"><b>Open the app</b></a> &nbsp;·&nbsp;
-  <a href="https://docs.openflowkit.com/">Docs</a> &nbsp;·&nbsp;
-  <a href="#connect-your-agent">MCP setup</a> &nbsp;·&nbsp;
-  <a href="https://github.com/openflowkit/openflowkit/discussions">Discussions</a> &nbsp;·&nbsp;
-  <a href="https://github.com/openflowkit/openflowkit/issues">Issues</a>
+  <b>Local-first visual diagramming with live two-way D2 code sync.</b><br>
+  Draw on a WebGL canvas or write D2 directly — powered by the official <code>@d2lang/d2</code> WebAssembly engine.<br>
+  <sub>A D2-focused fork of <a href="https://github.com/openflowkit/openflowkit">OpenFlowKit</a>.</sub>
 </p>
 
 <p align="center">
-  <a href="https://github.com/openflowkit/openflowkit/actions/workflows/quality.yml"><img src="https://github.com/openflowkit/openflowkit/actions/workflows/quality.yml/badge.svg" alt="CI status"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
-  <a href="https://www.npmjs.com/package/@openflowkit/openflowkit-mcp"><img src="https://img.shields.io/npm/v/@openflowkit/openflowkit-mcp?label=mcp%20server" alt="MCP server version on npm"></a>
-  <a href="https://www.npmjs.com/package/openflowkit"><img src="https://img.shields.io/npm/v/openflowkit?label=cli" alt="CLI version on npm"></a>
+  <a href="#features">Features</a> &nbsp;·&nbsp;
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="#exports-and-sharing">Exports &amp; sharing</a> &nbsp;·&nbsp;
+  <a href="#keyboard-shortcuts">Shortcuts</a> &nbsp;·&nbsp;
+  <a href="#self-hosting">Self-host</a> &nbsp;·&nbsp;
+  <a href="CONTRIBUTING.md">Contributing</a> &nbsp;·&nbsp;
+  <a href="SECURITY.md">Security</a> &nbsp;·&nbsp;
+  <a href="LICENSE">MIT License</a>
 </p>
 
-<p align="center">
-  <a href="https://www.producthunt.com/products/openflowkit"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.producthunt.com/widgets/embed-image/v1/top-post-topic-badge.svg?post_id=1081019&theme=dark&period=weekly&topic_id=44">
-    <img src="https://api.producthunt.com/widgets/embed-image/v1/top-post-topic-badge.svg?post_id=1081019&theme=light&period=weekly&topic_id=44" width="200" height="43" alt="OpenFlowKit: #4 Product of the Week in Design Tools on Product Hunt">
-  </picture></a>
-</p>
+---
 
-<p align="center">
-  <a href="https://app.openflowkit.com"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.gif">
-    <source media="(prefers-color-scheme: light)" srcset="assets/readme/hero-light.gif">
-    <img src="assets/readme/hero-light.gif" width="900" alt="An agent draws an architecture diagram on the OpenFlowKit canvas, live; the user drags a box, edits one line of text and regenerates">
-  </picture></a>
-</p>
+## Features
 
-## Why OpenFlowKit
+### 1. Visual canvas with live two-way D2 sync
 
-### 1. Your agent draws on your canvas, live
-
-Connect Claude Code, Cursor or any MCP client and ask for a diagram. The agent reads the page,
-draws, restyles and takes a screenshot to check its own work while you watch. Every change it
-makes is one undo step, like your own. [Connect your agent ↓](#connect-your-agent)
-
-### 2. Text and canvas are the same diagram
-
-```
-flowchart right
-  Client [blue] -> "API Gateway" [emerald] : HTTPS
-  "API Gateway" -> Queue [queue, amber]
-  Queue -> Worker
-  Worker -> Store [cylinder, red, bold]
+```d2
+# D2 diagram
+client -> api: Request
+api -> db: Query
+db.shape: cylinder
 ```
 
-Open the code panel (<kbd>⌥C</kbd>), paste this into it and press <kbd>⌘↵</kbd>. Drag things
-around on the canvas or edit the text; <kbd>⌘↵</kbd> regenerates the frame from the text as
-one undo step. Paste Mermaid, Structurizr or D2 and it converts.
+Open **Diagram as code** (<kbd>⌥C</kbd> / <kbd>Alt+C</kbd>) to edit D2 alongside the canvas, or paste D2 code straight onto the canvas to compile and draw it.
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/code-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/readme/code-light.png">
-    <img src="assets/readme/code-light.png" width="800" alt="The code panel beside the canvas: the same diagram as text and as shapes">
-  </picture>
-</p>
+- **Two-way live sync:** Edits in the code panel compile through `@d2lang/d2` (WASM) to update the PixiJS WebGL canvas; visual edits (moves, styles, connectors, toolboxes) serialize back to clean D2 text.
+- **Built-in D2 editor:** Syntax highlighting, autocomplete (`.` or <kbd>Ctrl+Space</kbd>), clickable line diagnostics that jump to errors, **Copy** D2 code, and **Download** `.d2`.
+- **Single undo history:** Code syncs and canvas edits participate in the same undo/redo stack.
 
-### 3. Paste a GitHub repo, get its map
+### 2. All 18 official D2 shapes and special objects
 
-Type `owner/repo` into the box on an empty canvas and press **Map repo**, or open
-`app.openflowkit.com/#/map/github/<owner>/<repo>`
-([try a sample](https://app.openflowkit.com/#/map/github/dockersamples/example-voting-app)).
-Your browser reads the repo from GitHub and draws its parts. Boxes open in place, and every
-arrow lists the `file:line` behind it, linked to the code. No key and no install. For a private
-repo, add a read-only GitHub token on the page, or map a checkout: `npx openflowkit map . --html map.html`
-([private repos](https://docs.openflowkit.com/map-mode/#private-repos)).
+Every tool in the left creation toolbar maps directly to valid D2 syntax:
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/map-dark.gif">
-    <source media="(prefers-color-scheme: light)" srcset="assets/readme/map-light.gif">
-    <img src="assets/readme/map-light.gif" width="900" alt="The map of GoogleCloudPlatform/microservices-demo: a click on checkoutservice opens it in place, showing the files inside, while the side panel lists what it talks to">
-  </picture>
-</p>
+| Category | What's included |
+| --- | --- |
+| **Basic & D2 shapes** (`S`) | Square, Rectangle (`R`), Oval (`O`), Circle, Diamond, Parallelogram, Hexagon, Cylinder, Queue, Package, Step, Callout, Stored data, Person, C4 Person, Page, Document, Cloud |
+| **D2 Objects** (`⇧S`) | **SQL Table** (`sql_table` with columns, types, `PK`/`FK`/`UNQ`/`NULL`), **UML Class** (`class` with `+`/`-`/`#` fields & methods), **Sequence Diagram** (`sequence_diagram` with actors & solid/dashed messages), **Grid Diagram** (`grid-rows`, `grid-columns`, gaps, fill order, add cell), and **Container** (`⌥⌘G`) |
+| **Text & Code** (`T`) | Plain text, Markdown (`\|md`), Code blocks (`ts`, `js`, `go`, `py`, `sql`, `json`, `yaml`, `bash`, `html`, `css`, `rust`, `java`), and LaTeX (`\|tex`) |
+| **Icons & Images** (`I`) | Bundled provider icon picker (serialized to `icons.d2lang.com` URLs), `Image (URL)` toolbox, plus drag-and-drop or clipboard paste of PNG, JPEG, SVG, WebP, or GIF images |
 
-### 4. Export it, including the animation
+Context-sensitive toolboxes in the selection bar let you edit SQL columns, UML members, sequence actors/messages, grid layout, text/code blocks, and image dimensions visually without leaving the canvas.
 
-PNG, SVG, PDF, JSON, or **Copy as Mermaid** for a README. Add an `animate` block to the text
-above to name the steps, and the export renders animated SVG, GIF, MP4 or WebM in your browser.
+### 3. D2-native styling, connections, notes, and page links
 
-```
-animate build 6s loop {
-  step Client
-  step Client -> "API Gateway" : HTTPS
-  step Queue, Worker
-  step Store hold 2s
-}
-```
+- **Shape styling:** Pastel and Solid palettes plus a custom color picker, fill patterns (`none`, `dots`, `lines`, `grain`), border radius (`0–20 px`), opacity, effects (`shadow`, `3d` on rectangle/square/hexagon, `multiple`), outline width (`0–15 px`), dash (`0–10`), double border, and typography (font family, `8–100 px`, bold/italic/underline, text transform).
+- **Connections (`A`):** Four D2 operators (`->`, `<-`, `<->`, `--`), 11 arrowhead shapes including crow's-foot cardinality (`cf-one`, `cf-one-required`, `cf-many`, `cf-many-required`) with filled/outline modes and source/target labels, line width/dash/opacity/corners, animated strokes, direction reversal, and label styling.
+- **Shape Markdown notes:** Attach rich Markdown notes to any shape (preview & edit modes). Serialized as D2 block comments (`"""..."""`).
+- **Multi-page links:** Link a shape to another page (or create & link a new page) and jump directly between pages. Serialized as `# Page link: <name>`.
+- **Live-tracking badges:** Clickable note and page-link badges sit on the top-right corner of shapes and track live during drag and resize.
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/motion/flow-build-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="assets/motion/flow-build-light.svg">
-    <img src="assets/motion/flow-build-light.svg" width="900" alt="The diagram above building step by step, exported as an animated SVG">
-  </picture>
-</p>
+### 4. Local-first workspace
 
-<sub>That animation is the two snippets above, exported by the app as an animated SVG. GitHub plays it like an image.</sub>
-
-## Ten diagram types, one language
-
-Every type is the same short, forgiving text, with per-line errors that say how to fix them.
-Each picture below is the first example on its docs page, rendered by the `openflowkit` CLI.
-
-<table>
-  <tr>
-    <td width="50%"><a href="https://docs.openflowkit.com/diagram-architecture/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/types/architecture-dark.png"><img src="assets/readme/types/architecture-light.png" alt="Architecture diagram with Node.js and AWS Lambda icons"></picture></a><br><b>Architecture</b> · cloud icons, groups, a C4 model with views</td>
-    <td width="50%"><a href="https://docs.openflowkit.com/diagram-sequence/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/types/sequence-dark.png"><img src="assets/readme/types/sequence-light.png" alt="Sequence diagram of a login"></picture></a><br><b>Sequence</b> · alt / opt / loop, notes, activations</td>
-  </tr>
-  <tr>
-    <td><a href="https://docs.openflowkit.com/diagram-flowchart/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/types/flowchart-dark.png"><img src="assets/readme/types/flowchart-light.png" alt="Flowchart"></picture></a><br><b>Flowchart</b> · shapes, decisions, groups</td>
-    <td><a href="https://docs.openflowkit.com/diagram-erd/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/types/erd-dark.png"><img src="assets/readme/types/erd-light.png" alt="Entity-relationship diagram"></picture></a><br><b>ERD</b> · columns, keys, crow's-foot cardinality</td>
-  </tr>
-  <tr>
-    <td><a href="https://docs.openflowkit.com/diagram-state/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/types/state-dark.png"><img src="assets/readme/types/state-light.png" alt="State machine"></picture></a><br><b>State</b> · start and end, composite states</td>
-    <td><a href="https://docs.openflowkit.com/diagram-class/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/types/class-dark.png"><img src="assets/readme/types/class-light.png" alt="Class diagram"></picture></a><br><b>Class</b> · members, stereotypes, relations</td>
-  </tr>
-  <tr>
-    <td><a href="https://docs.openflowkit.com/diagram-mindmap/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/types/mindmap-dark.png"><img src="assets/readme/types/mindmap-light.png" alt="Mind map"></picture></a><br><b>Mind map</b> · indentation is the tree</td>
-    <td><a href="https://docs.openflowkit.com/diagram-gitgraph/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/types/gitgraph-dark.png"><img src="assets/readme/types/gitgraph-light.png" alt="Git graph"></picture></a><br><b>Git graph</b> · branches, merges, tags</td>
-  </tr>
-  <tr>
-    <td><a href="https://docs.openflowkit.com/diagram-chart/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/types/chart-dark.png"><img src="assets/readme/types/chart-light.png" alt="Bar chart"></picture></a><br><b>Chart</b> · data written as text, editable in a table</td>
-    <td><a href="https://docs.openflowkit.com/diagram-wireframe/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/types/wireframe-dark.png"><img src="assets/readme/types/wireframe-light.png" alt="Phone wireframe"></picture></a><br><b>Wireframe</b> · 35 controls on phone, tablet or desktop screens</td>
-  </tr>
-</table>
-
-The language is versioned and written down in one file: **[src/dsl/grammar.md](src/dsl/grammar.md)**
-([docs](https://docs.openflowkit.com/openflow-dsl/)). The same text powers the code panel, the
-assistant, the MCP tools and the CLI.
-
-## Quick start
-
-**In the browser:** [app.openflowkit.com](https://app.openflowkit.com). Nothing to install, no account.
-
-**In a terminal:** `npx openflowkit` (Node 20.11+).
-
-**Run it locally** (Node 22.22+):
-
-```bash
-git clone https://github.com/openflowkit/openflowkit.git
-cd openflowkit
-npm install && npm run dev      # http://localhost:3000
-```
-
-### Connect your agent
-
-OpenFlowKit has one set of agent tools. Pick the row for where your agent runs:
-
-| Your agent runs… | How to connect | What it can do |
-| --- | --- | --- |
-| **On your computer**: Claude Code, Cursor, VS Code, Claude Desktop, Windsurf | The MCP server, below | Everything: draws on your open canvas (one undo step per change), edits `.openflow.json` files in your repo, maps a codebase, takes screenshots |
-| **In a chat app**: claude.ai, Claude Desktop, ChatGPT | Add a custom connector: `https://mcp.openflowkit.com/mcp`, choose **No sign-in** | Draws a diagram in the chat as a card, with **Open in OpenFlowKit**. Not on your open canvas |
-| **In your browser** (experimental) | Nothing to install: open a diagram in a browser whose agent supports [WebMCP](https://docs.openflowkit.com/webmcp/) | Reads and edits the diagram you have open |
-
-<a href="https://cursor.com/en/install-mcp?name=openflowkit&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIm9wZW5mbG93a2l0IiwibWNwIl19"><img src="https://cursor.com/deeplink/mcp-install-dark.svg" height="32" alt="Add OpenFlowKit to Cursor"></a>
-<a href="https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522openflowkit%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522openflowkit%2522%252C%2522mcp%2522%255D%257D"><img src="https://img.shields.io/badge/VS_Code-Install_OpenFlowKit-0098FF?logo=visualstudiocode&logoColor=white" height="32" alt="Install OpenFlowKit in VS Code"></a>
-
-For Claude Code, one line:
-
-```bash
-claude mcp add -s user openflowkit -- npx -y openflowkit mcp
-```
-
-For Codex: `codex mcp add openflowkit -- npx -y openflowkit mcp`.
-
-For Claude Desktop, Windsurf and any other MCP client:
-
-```json
-{
-  "mcpServers": {
-    "openflowkit": { "command": "npx", "args": ["-y", "openflowkit", "mcp"] }
-  }
-}
-```
-
-Restart the agent, then click **Connect agent** in the app, or open
-[app.openflowkit.com/#/connect](https://app.openflowkit.com/#/connect). That panel has the steps for each client
-and copies the same config with a pairing token. With no app open, the same tools edit `.openflow.json` files in
-your repo. Every client, step by step, with fixes: [Connect your agent](https://docs.openflowkit.com/connect-your-agent/).
-
-<details>
-<summary><b>Plugins: Claude Code and Codex</b> (server and skill in one install)</summary>
-
-```bash
-# Claude Code
-claude plugin marketplace add openflowkit/openflowkit
-claude plugin install openflowkit@openflowkit
-
-# Codex: add the marketplace, then install OpenFlowKit from the Plugins Directory
-codex plugin marketplace add openflowkit/openflowkit
-```
-
-The skill ([`skills/openflowkit/SKILL.md`](skills/openflowkit/SKILL.md)) tells an agent when a
-diagram helps, how to write it, and to save it beside the code. Agents that read the web get the
-same text at `https://app.openflowkit.com/llms.txt`.
-</details>
-
-## Working with agents
-
-The MCP server gives your agent the operations you have, on the live canvas or on files.
-
-| It can | With |
-|---|---|
-| **Draw** a diagram from text or Mermaid, then change it | `create_diagram`, `update_diagram`, `add_shape` |
-| **Read** every page, the text behind a diagram, and what you selected | `get_document`, `get_diagram`, `list_pages` |
-| **Restyle and move** what is already there | `style`, `move`, `delete` |
-| **See** its own result | `screenshot` returns a real image the model can look at |
-| **Hand you files** | `export`: SVG, PNG, PDF, JSON or an animated SVG |
-| **Read your repo** | `discover_architecture`, `drift_report`, `explain_element` |
-
-Things to ask for:
-
-- *"Draw the architecture of this repository."*
-- *"Make the boxes I selected red and add a cache in front of the API."*
-- *"Turn the Mermaid in our README into a diagram I can edit."*
-- *"Compare architecture.ofk with the code and tell me what drifted."*
-
-Your canvas edits are safe: if you moved, restyled or renamed something and the agent regenerates
-from text, `get_diagram` hands it the text that keeps each edit, and `update_diagram` reports
-anything it had to drop. Every agent change is one undo step, and the Connect panel shows the
-last one with an **Undo** button.
-
-<details>
-<summary><b>All 29 tools</b></summary>
-
-Sixteen editor operations, which also work on files: `create_diagram`, `update_diagram`,
-`get_diagram`, `list_diagrams`, `get_syntax`, `search_icons`, `find_icons_for`, `move`, `style`,
-`delete`, `add_shape`, `export`, `screenshot`, `fit_view`, `get_document`, `list_pages`.
-
-Thirteen for files and repositories: `openflow_create`, `openflow_open`, `openflow_save`, `whoami`,
-`server_info`, `validate_openflow_dsl`, `list_diagram_node_types`, `list_starter_templates`,
-`get_starter_template`, `analyze_codebase`, `discover_architecture`, `drift_report`,
-`explain_element`.
-
-Arguments and examples: [MCP server docs](https://docs.openflowkit.com/mcp-server/). The op
-manifest is [`src/agent/manifest.ts`](src/agent/manifest.ts). Requires Node 20.11+.
-</details>
-
-**Bring your own key instead:** <kbd>⌘J</kbd> opens the assistant. Pick Claude, OpenAI, Gemini,
-Groq, Mistral, Cerebras, NVIDIA, OpenRouter, Ollama or any OpenAI-compatible endpoint (LM Studio…)
-and paste a key. The key stays in this browser, and the reply arrives as a proposal you apply or
-dismiss.
-
-## Bring the diagrams you already have
-
-Paste into the code panel and it converts, with an honest list of anything it couldn't carry.
-Mermaid pasted straight onto the canvas draws in place.
-
-| From | What converts |
-|---|---|
-| **Mermaid** | flowchart / graph, sequenceDiagram, stateDiagram, erDiagram, classDiagram, mindmap, architecture, gitGraph |
-| **Structurizr DSL** | the model, views and styles, as a C4 workspace with one page per view |
-| **D2** | shapes, connections and containers |
-
-Going back out, **Copy as Mermaid** writes a flowchart or sequence diagram as Mermaid text for a
-README or wiki. [Mermaid](https://docs.openflowkit.com/mermaid-import/) ·
-[coming from Structurizr](https://docs.openflowkit.com/coming-from-structurizr/)
-
-## In your repo and CI
-
-The `openflowkit` CLI runs the same engine as the app, from any terminal or CI job:
-
-```bash
-npx openflowkit render diagram.ofk -o diagram.svg   # Mermaid, D2, Structurizr or DSL → SVG
-npx openflowkit validate diagram.ofk --strict       # exit 1 on an error
-npx openflowkit convert flow.mmd -o flow.openflow.json
-npx openflowkit discover . --out architecture.ofk   # draft a C4 model of this repo
-npx openflowkit drift .                             # exit 1 when the code moved on
-```
-
-<p align="center">
-  <img src="assets/readme/cli-welcome.png" width="720" alt="Running npx openflowkit: a welcome box, OPEN FLOWKIT in orange block letters, and three commands to try">
-</p>
-
-Commit `architecture.ofk` next to the code and `drift` keeps it honest in CI. The **PR diagrams
-Action** comments on a pull request with how its diagrams changed: node and connector counts, the
-text diff, and drift for `.ofk` models.
-[CLI](https://docs.openflowkit.com/cli/) · [GitHub Action](https://docs.openflowkit.com/github-action/)
+- **Multi-page documents & layers:** Manage pages from the top bar and inspect/reorder/lock/hide objects in the Layers panel (<kbd>L</kbd> / <kbd>⇧L</kbd>).
+- **Canvas controls:** Find on canvas (<kbd>⌘F</kbd>), align/distribute/flip/reorder/group, dot grid and snap-to-grid (hold <kbd>⌘</kbd> / <kbd>Ctrl</kbd> to bypass), Light/Dark/System themes, and Comfortable/Compact interface density.
+- **Home library:** Recents, Starred, Templates, Archive, search (`/`), command palette (<kbd>⌘K</kbd>), and one-click **Download all diagrams** JSON backup.
+- **Browser persistence:** Saved automatically in IndexedDB (`openflowkit-persistence`) with crash recovery and cross-tab conflict detection.
 
 ## Exports and sharing
 
-| Format | Notes |
-|---|---|
-| PNG | 1× or 2×; light, dark or print theme; transparent background optional |
-| SVG, PDF | vector, with icons and the Inter font embedded |
-| JSON | the whole document, every page; opens in any browser |
-| Animated SVG, GIF, MP4, WebM | made in your browser from the `animate` block or the connector order |
-| Copy as Mermaid | flowchart and sequence |
-| Share links | a view-only link, encrypted in your browser; or an editable copy, the code inside the link, nothing uploaded |
+| Action | Details |
+| --- | --- |
+| **PNG** | `1×` or `2×` scale; Light, Dark, or Print theme; Canvas or Transparent background; download or **Copy PNG** |
+| **SVG & PDF** | Vector SVG (Light/Dark/Print, Canvas/Transparent) and browser print dialog for PDF |
+| **D2 source** | **Copy as D2** from the Export popover, or **Copy** / **Download `.d2`** from the code panel |
+| **JSON** | Whole multi-page document (`.json`) |
+| **Animation** | **Animate this page** exports animated SVG, GIF, MP4, or WebM in the browser |
+| **Editable share link** | Compresses the page's D2 source into `#/from/dsl?d=...` inside the URL — nothing is uploaded |
+| **View-only share link** | Available when a share backend (`VITE_SHARE_ORIGIN`) is configured: AES-GCM (256-bit) encrypted in the browser with the key in the `#` fragment |
 
-## Keyboard
+**Supported file imports:** Open or drag-and-drop `.json` (OpenFlowKit documents and backups), `.excalidraw` files, or `.d2` / text source files.
 
-Every action has a key, and <kbd>?</kbd> lists them all in the app.
+## Quick start
+
+Requires **Node.js 22.22+** and **git**:
+
+```bash
+git clone https://github.com/o2-devodex-one/openflowkit-d2.git
+cd openflowkit-d2
+npm install
+npm run dev      # http://localhost:3000
+```
+
+Run the checks and production build:
+
+```bash
+npm run typecheck
+npm run lint
+npm test -- --run
+npm run build
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for Playwright browser tests (`npm run verify`, `npm run e2e:headed`, `npm run e2e:ci`) and contributor guidelines.
+
+## Self-hosting
+
+Build and run the Docker image (static build served by nginx on port `3045` with security and CSP headers):
+
+```bash
+docker build -t openflowkit-d2 .
+docker run --rm -p 3045:3045 openflowkit-d2   # http://localhost:3045
+```
+
+## Keyboard shortcuts
+
+Press <kbd>?</kbd> anywhere in the editor or Home to open the full cheatsheet.
 
 <details>
-<summary><b>The ones you'll use first</b></summary>
+<summary><b>Common editor shortcuts</b> (on Windows/Linux, <kbd>Ctrl</kbd> and <kbd>Alt</kbd> replace <kbd>⌘</kbd> and <kbd>⌥</kbd>)</summary>
 
 | Key | Action |
-|---|---|
-| <kbd>V</kbd> <kbd>R</kbd> <kbd>O</kbd> <kbd>T</kbd> <kbd>A</kbd> | select, rectangle, ellipse, text, connector |
-| <kbd>⌥C</kbd> · <kbd>⌘↵</kbd> | code panel · generate from text |
-| <kbd>⌘J</kbd> | AI assistant |
-| <kbd>M</kbd> | switch Canvas and Map |
-| <kbd>⌘F</kbd> | find on the canvas |
-| <kbd>⇧1</kbd> · <kbd>⇧2</kbd> | fit everything · zoom to selection |
-| <kbd>⌘G</kbd> · <kbd>⌘D</kbd> | group · duplicate |
-| <kbd>Enter</kbd> | edit the selected shape's label |
+| --- | --- |
+| <kbd>V</kbd> · <kbd>H</kbd> | Select · Hand |
+| <kbd>R</kbd> · <kbd>O</kbd> · <kbd>S</kbd> | Rectangle · Oval · D2 Shapes |
+| <kbd>A</kbd> · <kbd>T</kbd> · <kbd>I</kbd> · <kbd>⇧S</kbd> | Connector · Text & Code · Icons · D2 Objects |
+| <kbd>⌥C</kbd> | Toggle Diagram as code panel |
+| <kbd>L</kbd> / <kbd>⇧L</kbd> | Toggle Layers panel |
+| <kbd>⌘F</kbd> | Find on canvas |
+| <kbd>⇧1</kbd> · <kbd>⇧2</kbd> · <kbd>⇧0</kbd> | Zoom to fit · Zoom to selection · Zoom to 100% |
+| <kbd>⌘G</kbd> · <kbd>⇧⌘G</kbd> · <kbd>⌥⌘G</kbd> | Group · Ungroup · Wrap in a container |
+| <kbd>⌘D</kbd> · <kbd>⌘L</kbd> | Duplicate · Lock / unlock |
+| <kbd>Enter</kbd> / <kbd>F2</kbd> | Edit selected label |
+| <kbd>?</kbd> | Keyboard shortcuts dialog |
 
-On Windows and Linux, <kbd>Ctrl</kbd> and <kbd>Alt</kbd> replace <kbd>⌘</kbd> and <kbd>⌥</kbd>.
 </details>
 
-## How it works
+## Architecture and repository layout
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/how-it-works-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="assets/readme/how-it-works-light.svg">
-    <img src="assets/readme/how-it-works-light.svg" width="900" alt="You, your agent and imported Mermaid, Structurizr or D2 all become OpenFlow DSL; the compiler turns it into one undo step on the scene document, which feeds the canvas, the exports and browser storage">
-  </picture>
-</p>
-
-<sub>This diagram is OpenFlowKit text too: <a href="assets/readme/how-it-works.ofk">how-it-works.ofk</a>, exported as an animated SVG with the pulse preset.</sub>
-
-You and your agent can also draw straight on the canvas; every edit, from text or by hand, is a
-command on the same document.
-
-Any frame on the canvas writes back out as canonical text, and `format(format(x)) == format(x)`
-holds in the tests. The language and document code is plain TypeScript with no React, Pixi or
-DOM, which is why the same compiler runs in the browser, the MCP server and the CLI. The full
-tour: **[ARCHITECTURE.md](ARCHITECTURE.md)**.
+Domain and DSL modules (`src/opencanvas/domain/`, `src/dsl/`) are pure TypeScript with no React, Pixi, or DOM dependencies (enforced by ESLint). The editor renders via PixiJS 8 (`src/opencanvas/infrastructure/pixi/`), compiles D2 via `@d2lang/d2` (`src/services/d2/d2Engine.ts`), and keeps presentation components under `src/opencanvas/presentation/v2/`. See [ARCHITECTURE.md](ARCHITECTURE.md) for the broader architecture overview.
 
 <details>
 <summary><b>Repository layout</b></summary>
 
 | Path | What |
-|---|---|
-| `src/dsl/` | the language: grammar, parser, diagram families, compile and serialize, repo discovery |
-| `src/opencanvas/` | the editor: document model and commands, Pixi renderer, exporters, React UI |
-| `src/agent/` | the operations agents call, the bridge protocol, the op manifest |
-| `mcp-server/` | the published MCP server and `openflowkit` CLI |
-| `cli/` | `openflowkit` on npm: the short name for the CLI |
-| `plugin/`, `skills/` | the Claude Code and Codex plugins, and the agent skill |
-| `action/` | the PR diagrams GitHub Action |
-| `worker/` | the share-link Worker (stores ciphertext only) |
-| `stats/` | the private usage dashboard Worker |
-| `docs-site/` | the docs site |
+| --- | --- |
+| `src/dsl/d2/` | D2 catalog, AST mapper, parser (`parseD2ToPage.ts`), serializer (`serializePageToD2.ts`), syntax tokenizer (`highlightD2.ts`) |
+| `src/services/d2/` | `@d2lang/d2` WebAssembly engine wrapper (`d2Engine.ts`) |
+| `src/opencanvas/` | Document model, commands, D2 special/grid/sequence node models, PixiJS renderer, exporters, and React v2 UI |
+| `e2e/` | Playwright browser test suite (including `e2e/d2-features.spec.ts`) |
+| `nginx/` | Nginx configuration and container entrypoint for self-hosting |
+| `worker/` | Cloudflare Worker for encrypted share links |
+| `src/dsl/`, `mcp-server/`, `cli/`, `action/`, `plugin/`, `skills/`, `docs-site/`, `stats/` | Inherited from upstream OpenFlowKit (see [STATE.md](STATE.md) for fork status) |
+
 </details>
-
-## Self-host
-
-```bash
-docker build -t openflowkit . && docker run --rm -p 3045:3045 openflowkit   # http://localhost:3045
-```
-
-The image is the static build behind nginx, with the same headers as the hosted app. Content
-security policy, AI providers on your own network, and share links:
-[self-hosting](https://docs.openflowkit.com/self-hosting/).
 
 ## Privacy
 
-Your diagrams stay in your browser. Something leaves it only when you choose: AI with your own key
-goes to that provider, a share link uploads an encrypted copy, a repo map reads from GitHub.
-No account needed. We collect basic usage stats to improve OpenFlowKit; turn them off in Settings.
-Back up everything at once with **Download all diagrams** on Home; **Import** restores it in any browser.
+Diagrams are stored locally in your browser's IndexedDB (`openflowkit-persistence`) with no account required. Basic usage stats can be toggled off in **Settings**. See [SECURITY.md](SECURITY.md) for the full storage and network request breakdown.
 
-<details>
-<summary><b>FAQ</b></summary>
+## Contributing and project state
 
-**Is it free?** Yes: MIT licensed, free to use and to self-host. A Pro plan for teams is planned;
-the waitlist is in the app.
-
-**Does it work offline?** Once the page is open, drawing, the code panel and exports run in the
-page. AI, share links and repo maps need the network. For no internet at all, self-host it.
-
-**Which browsers?** A current desktop browser with WebGL. The automated tests run in Chromium.
-
-**Can my team edit together?** Not in real time. A view-only link is a snapshot, an editable
-link hands each person their own copy, and `.openflow.json` and `.ofk` files live happily in git.
-
-More: [FAQ](https://docs.openflowkit.com/faq/).
-</details>
-
-## Contributing
-
-Issues, ideas and PRs are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) for setup and
-the checks, and [ARCHITECTURE.md](ARCHITECTURE.md) for how the code fits together. Questions go to
-[Discussions](https://github.com/openflowkit/openflowkit/discussions). What changed in each
-version: [CHANGELOG.md](CHANGELOG.md).
-
-Report security issues privately, as [SECURITY.md](SECURITY.md) describes. MIT licensed, see
-[LICENSE](LICENSE).
-
-<a href="https://github.com/openflowkit/openflowkit/graphs/contributors"><img src="https://contrib.rocks/image?repo=openflowkit/openflowkit&max=100" alt="Contributors"></a>
-
----
-
-<p align="center">
-  <a href="https://app.openflowkit.com"><img src="public/Logo_openflowkit.svg" width="40" height="40" alt="OpenFlowKit logo"></a>
-</p>
-<p align="center">
-  <b>If OpenFlowKit saved you a diagram, <a href="https://github.com/openflowkit/openflowkit">give it a ⭐ on GitHub</a>.</b><br>
-  <sub>It's how other people find it.</sub>
-</p>
-<p align="center">
-  <a href="https://app.openflowkit.com">Open the app</a> &nbsp;·&nbsp;
-  <a href="https://docs.openflowkit.com/">Docs</a> &nbsp;·&nbsp;
-  <a href="CONTRIBUTING.md">Contribute</a> &nbsp;·&nbsp;
-  <a href="https://github.com/openflowkit/openflowkit/discussions">Discussions</a> &nbsp;·&nbsp;
-  <a href="https://github.com/openflowkit/openflowkit/issues/new/choose">Report a bug</a>
-</p>
+- [CONTRIBUTING.md](CONTRIBUTING.md) — setup, test commands, code rules, and how to extend D2 support
+- [STATE.md](STATE.md) — current fork status, known ceilings, and next steps
+- [CHANGELOG.md](CHANGELOG.md) — upstream release history
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — community guidelines
+- [SECURITY.md](SECURITY.md) — supported versions, security model, and vulnerability reporting
+- [LICENSE](LICENSE) — MIT License

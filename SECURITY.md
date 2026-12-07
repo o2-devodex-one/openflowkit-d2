@@ -2,93 +2,63 @@
 
 ## Supported Versions
 
-Security fixes land on the latest `main` and the hosted app at app.openflowkit.com. Older commits, forks
-and self-hosted copies that have not pulled the fix are not patched separately.
-
-The MCP server and CLI (`openflowkit` on npm) are versioned on their own; fixes ship in its latest npm release.
+Security fixes land on the latest `main` branch of this repository. Older commits, forks, and self-hosted deployments that have not pulled the latest fix are not patched separately.
 
 ## Reporting a Vulnerability
 
 Please do **not** open a public GitHub issue for a security vulnerability.
 
-Instead, report it here:
-
-- https://docs.google.com/forms/d/e/1FAIpQLSd0hE_WTHEM8frJyZ_WlDQI8jrkGNpFu3RGCiJCmC-xp-Wm6g/viewform
+Use GitHub's private vulnerability reporting on this repository (**Security** → **Advisories** → **Report a vulnerability**) so maintainers can review it privately. *(Maintainers: confirm GitHub Private Vulnerability Reporting is enabled in repository settings or list your preferred security contact here.)*
 
 When possible, include:
 
-- a short description of the issue
-- impact and affected surface
-- reproduction steps
-- browser/environment details
-- proof-of-concept material if safe to share
+- A short description of the issue
+- Impact and affected surface
+- Reproduction steps
+- Browser/environment details
+- Proof-of-concept material if safe to share
 
 ## Scope Notes
 
-OpenFlowKit is a browser-first, local-first application. Relevant security areas include:
+OpenFlowKit D2 is a browser-first, local-first application. Relevant security areas include:
 
-- persisted local application data
-- imported files (`.json`, Excalidraw, Mermaid, D2, Structurizr), pasted clipboard data, and exports
-- AI provider API key handling
-- the local agent bridge between the editor and the MCP server
-- encrypted share links and the share Worker (`worker/`)
-- reading public GitHub repositories in the browser (repo → diagram, repo maps)
-- rendering of third-party icon artwork
+- Persisted local application data (`IndexedDB` and `localStorage`)
+- D2 compilation and WebAssembly execution (`@d2lang/d2` in `src/services/d2/d2Engine.ts`) and CSP headers (`public/_headers`, `nginx/nginx.conf`)
+- Imported files (`.json`, `.excalidraw`, `.d2` / text), pasted clipboard data, and exports (PNG, SVG, PDF, JSON, GIF/MP4/WebM/animated SVG)
+- Markdown rendering in shape notes and `|md` text blocks
+- Encrypted share links, the share Worker (`worker/`), and URL-encoded editable links (`#/from/dsl?d=...`)
+- Rendering of bundled third-party icon artwork and externally loaded image URLs
+- Self-hosted Docker/nginx configuration (`Dockerfile`, `nginx/nginx.conf`)
+
+> **Note on inherited upstream code:** Upstream components such as `mcp-server/`, `cli/`, legacy `/from/github/*` and `/map/github/*` routes, and the opt-in Docker `/ai-proxy` (`nginx/ai-proxy.sh`, disabled unless `OPENFLOWKIT_AI_UPSTREAM` is set) remain in the tree, though the in-app AI assistant, live MCP bridge UI, comments/Threads, and repo map mode are not mounted in the active D2 editor.
 
 ## Data Storage Model
 
-Documents and keys stay in your browser. The only OpenFlowKit server is the share service: it holds the
-ciphertext of a diagram you chose to share (below), basic usage stats (turn them off in Settings), and feedback
-you send. No key and no readable diagram is sent to the
-project. A hosted remote MCP endpoint is planned; it is not running today.
+Diagrams and preferences stay in your browser by default. Nothing leaves the browser unless you create an encrypted view-only share link, opt into usage stats or feedback, or load external image URLs.
 
 ### Diagram data
 
-Documents live in this browser's **IndexedDB** (`openflowkit-persistence`), with the last good copy kept for
-crash recovery. They leave the browser only when you export them, make a share link, send a diagram to an AI
-provider, or connect an agent (below).
+Documents live in the browser's **IndexedDB** (`openflowkit-persistence`), with the last good copy kept for crash recovery. UI preferences and Home state are stored in `localStorage` (`openflowkit-v2-*`, `ofk.*`). Data leaves the browser only when you export files, share a link, or copy/download D2 code.
 
 ### Share links
 
-**Copy share link** encrypts the whole document in your browser (AES-GCM, a fresh 256-bit key per link) and uploads
-only the ciphertext to `share.openflowkit.com`. The key sits in the link's `#` fragment, which browsers never send
-to a server, so the store cannot read the diagram. The human check is Cloudflare Turnstile: its script loads from
-`challenges.cloudflare.com` only when you make a link, never on page load. Opening a link downloads the ciphertext
-and decrypts it locally. Details: [share links](docs-site/src/content/docs/share-links.md).
+- **Editable copy links (`#/from/dsl?d=...`):** Deflate-compress the page's D2 code into the URL query string inside the hash fragment (`src/services/discovery/dslLink.ts`). Nothing is uploaded to a server.
+- **View-only share links (`#/s/<id>/<key>`):** Encrypt the document in your browser using AES-GCM with a fresh 256-bit key per link (`src/services/share/shareClient.ts`) and upload only the ciphertext to the configured share service (`VITE_SHARE_ORIGIN`, defaulting to `https://share.openflowkit.com` in `src/services/share/origin.ts`). The decryption key stays in the URL `#` fragment, which browsers do not send to servers. Creating a view-only link uses Cloudflare Turnstile (`challenges.cloudflare.com`), loaded only when creating a link. Delete tokens for links you created are stored in `localStorage` (`ofk-shares`). Details: [share-links.md](docs-site/src/content/docs/share-links.md).
 
-### AI provider API keys (bring your own key)
+### Usage stats, feedback, and external requests
 
-- Keys are entered in the AI assistant's provider dialog and stored in this browser's **localStorage**
-  (`openflowkit-v2-ai`).
-- Requests go **directly from your browser to the provider you chose** (Anthropic, OpenAI, Google Gemini, Groq,
-  NVIDIA, Cerebras, Mistral, OpenRouter, Ollama or any OpenAI-compatible endpoint), and only to that one.
-  Nothing is proxied.
-- Keys are never logged and never written into exports or documents.
-
-### Agent bridge (MCP)
-
-When you press **Connect** in the Connect agent panel, the editor long-polls the MCP server on
-`127.0.0.1` (default port 43119). The server checks the request origin and, when
-`OPENFLOWKIT_BRIDGE_TOKEN` is set, a token. Agent edits apply as ordinary undoable commands.
-
-### Other network requests
-
-- Icon artwork (AWS, Azure, GCP, CNCF, developer icons) ships with the app; no icon request leaves the site.
-- Home asks GitHub's public API (`api.github.com`) for the repository's star count at most once a day, without
-  credentials.
-- Repo → diagram (`#/from/github/…`) and repo maps (`#/map/github/…`) read a public repository from
-  `api.github.com` (the file list) and `raw.githubusercontent.com` (the files). An optional GitHub token you paste
-  is kept in this tab's sessionStorage and sent to `api.github.com` only, never to raw file downloads.
-- An image you insert by URL is loaded from that URL.
+- **Usage stats & feedback:** Optional basic usage stats can be turned off in **Settings** (`Share usage stats`). Feedback submissions go to the configured `VITE_SHARE_ORIGIN` endpoint (`src/services/share/origin.ts`).
+- **Icons & images:** Bundled provider icon packs ship with the app; no request leaves the site when rendering them from the local bundle. Serialized D2 references `https://icons.d2lang.com/...` URLs for catalog icons, and an image inserted by URL (`Image (URL)` or pasted image URL) loads directly from that URL.
+- **GitHub star count on Home:** Home (`src/opencanvas/presentation/v2/homeStars.ts`) queries `api.github.com/repos/openflowkit/openflowkit` at most once per day without credentials.
+- **CSP:** `public/_headers` and `nginx/nginx.conf` include `'wasm-unsafe-eval'` / `'unsafe-eval'` in `script-src` for WebAssembly execution (`@d2lang/d2`) and restrict `frame-ancestors 'none'` and `object-src 'none'`.
 
 ## Response Policy
 
 The maintainers will review reports and aim to:
 
-1. confirm the issue
-2. assess severity and impacted surfaces
-3. prepare a fix or mitigation
-4. ship the patch on the latest supported code line
+1. Confirm the issue
+2. Assess severity and impacted surfaces
+3. Prepare a fix or mitigation
+4. Ship the patch on the latest supported `main` branch
 
 Response and remediation timing is best effort and depends on issue severity and maintainer availability.
-
