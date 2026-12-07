@@ -56,7 +56,7 @@ export function useV2Inserts(options: V2InsertsOptions) {
     const page = writablePage();
     if (!page) return;
     const id = mintV2Id('node');
-    const node = createD2TextNode(page, { id, at: centredAt(kind === 'text' ? { width: 160, height: 48 } : { width: 260, height: 120 }), kind });
+    const node = createD2TextNode(page, { id, at: centredAt(kind === 'text' ? { width: 180, height: 64 } : { width: 260, height: 120 }), kind });
     insertAndSelect(page, node, `Add ${kind}`, `${kind} block added.`);
     if (kind === 'text') openEditor(id);
   };

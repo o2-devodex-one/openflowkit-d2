@@ -45,6 +45,22 @@ export class D2StatementReader {
       else if (char === '\\' && this.peek(1) === '\n') { this.index += 2; this.line++; }
       else if (newlines && (char === '\n' || char === ';')) { if (char === '\n') this.line++; this.index++; }
       else if (char === '#') { while (this.peek() && this.peek() !== '\n') this.index++; }
+      else if (newlines && char === '"' && this.peek(1) === '"' && this.peek(2) === '"') {
+        this.index += 3;
+        while (this.peek()) {
+          if (this.peek() === '\\' && this.peek(1)) {
+            if (this.peek(1) === '\n') this.line++;
+            this.index += 2;
+            continue;
+          }
+          if (this.peek() === '"' && this.peek(1) === '"' && this.peek(2) === '"') {
+            this.index += 3;
+            break;
+          }
+          if (this.peek() === '\n') this.line++;
+          this.index++;
+        }
+      }
       else return;
     }
   }

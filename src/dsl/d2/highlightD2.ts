@@ -22,10 +22,22 @@ export function tokenizeD2(source: string): readonly D2Token[] {
   const tokens: D2Token[] = [];
   const lines = source.replace(/\r\n?/g, '\n').split('\n');
   let inBlockFence: string | null = null;
+  let inBlockComment = false;
 
   for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
     const line = lines[lineIdx]!;
     const lineNo = lineIdx + 1;
+
+    if (inBlockComment) {
+      const endIdx = line.indexOf('"""');
+      if (endIdx !== -1 && line[endIdx - 1] !== '\\') {
+        tokens.push({ kind: 'comment', line: lineNo, col: 1, endCol: endIdx + 4 });
+        inBlockComment = false;
+      } else if (line.length > 0) {
+        tokens.push({ kind: 'comment', line: lineNo, col: 1, endCol: line.length + 1 });
+      }
+      continue;
+    }
 
     if (inBlockFence !== null) {
       const endIdx = line.indexOf(inBlockFence);
@@ -47,6 +59,21 @@ export function tokenizeD2(source: string): readonly D2Token[] {
       if (ch === '#' && (i === 0 || line[i - 1] !== '\\')) {
         tokens.push({ kind: 'comment', line: lineNo, col: i + 1, endCol: line.length + 1 });
         break;
+      }
+
+      // Block comment `""" ... """`
+      if (line.startsWith('"""', i)) {
+        let j = i + 3;
+        let closed = false;
+        while (j < line.length) {
+          if (line[j] === '\\' && j + 1 < line.length) { j += 2; continue; }
+          if (line.startsWith('"""', j)) { j += 3; closed = true; break; }
+          j++;
+        }
+        tokens.push({ kind: 'comment', line: lineNo, col: i + 1, endCol: j + 1 });
+        i = j;
+        if (!closed) { inBlockComment = true; break; }
+        continue;
       }
 
       // Quoted string

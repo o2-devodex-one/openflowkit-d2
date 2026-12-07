@@ -89,6 +89,37 @@ export function exportTextNode(
     'slate',
     nodePaletteName(node)
   );
+  const isD2Text = typeof node.content.d2TextKind === 'string' || typeof node.content.d2Source === 'string';
+  const textKind = typeof node.content.d2TextKind === 'string' ? node.content.d2TextKind : 'text';
+  if (isD2Text) {
+    const explicitFill = typeof node.appearance.fill === 'string' && node.appearance.fill !== 'transparent' ? node.appearance.fill : '#0f172a';
+    const explicitStroke = typeof node.appearance.stroke === 'string' && node.appearance.stroke !== 'transparent' ? node.appearance.stroke : '#334155';
+    const cardBg = `<rect width="${number(node.size.width)}" height="${number(node.size.height)}" rx="8" fill="${safeColor(explicitFill, '#0f172a')}" stroke="${safeColor(explicitStroke, '#334155')}" stroke-width="1.25"/>`;
+    const badgeLabel = textKind === 'code'
+      ? (typeof node.content.codeLang === 'string' && node.content.codeLang ? node.content.codeLang.toUpperCase() : 'CODE')
+      : textKind === 'latex' ? 'TeX' : textKind === 'markdown' ? 'MD' : 'Text';
+    const badge = textElement(
+      badgeLabel,
+      12,
+      6,
+      'text-anchor="start" dominant-baseline="text-before-edge" fill="#38bdf8" font-family="monospace" font-size="9" font-weight="700"',
+      12
+    );
+    const bodyColor = safeColor(node.appearance.textColor ?? node.content.textColor, '#e2e8f0');
+    const contentText = typeof node.content.d2Source === 'string' ? node.content.d2Source : presentation.label;
+    const text = textElement(
+      contentText,
+      12,
+      22,
+      `text-anchor="start" dominant-baseline="text-before-edge" fill="${bodyColor}" font-family="${xml(textKind === 'code' ? 'monospace' : presentation.fontFamily)}" font-size="${number(textKind === 'code' ? Math.min(presentation.fontSizePx, 13) : presentation.fontSizePx)}" font-weight="${xml(presentation.fontWeight)}" font-style="${xml(presentation.fontStyle)}"`,
+      presentation.fontSizePx * 1.25
+    );
+    return nodeGroup(
+      `data-node-id="${xml(node.id)}" data-node-kind="text" transform="${matrixAttribute(matrix)}"`,
+      cardBg + badge + text,
+      frame
+    );
+  }
   const background = presentation.backgroundColor
     ? `<rect width="${number(node.size.width)}" height="${number(node.size.height)}" rx="8" fill="${safeColor(presentation.backgroundColor, '#ffffff')}" stroke="${safeColor(colors.border, '#94a3b8')}"/>`
     : '';

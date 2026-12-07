@@ -49,6 +49,7 @@ interface V2ChromeProps extends V2SettingsProps {
   readonly onFitView: () => void;
   readonly onToggleTree: () => void;
   readonly onOpenExport: (anchor: HTMLElement | null) => void;
+  readonly onOpenFile: () => void;
   readonly onOpenShare?: (anchor: HTMLElement | null) => void;
   readonly onDismissExport: () => void;
   readonly onEditShared?: () => Promise<void>;
@@ -71,6 +72,7 @@ export function V2Chrome(props: V2ChromeProps): React.JSX.Element {
         onRename={props.onRename}
         {...(props.workspace ? { workspace: props.workspace } : {})}
         onOpenExport={props.onOpenExport}
+        onOpenFile={props.onOpenFile}
         {...(props.onOpenShare ? { onOpenShare: props.onOpenShare } : {})}
         onDismissExport={props.onDismissExport}
         {...(props.onEditShared ? { onEditShared: props.onEditShared } : {})}

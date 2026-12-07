@@ -111,13 +111,26 @@ export function exportClassEntityNode(node: SceneNode, matrix: Matrix2d, wrapper
   const layout = classEntityLayout(node);
   if (!colors || !layout) return null;
   const { width, height } = node.size;
+  const rx = Math.min(colors.cornerRadius, width / 2, height / 2);
+  const headerRx = Math.max(0, rx - 1);
+  const fillAttr = colors.fillAlpha > 0 ? colors.fill : 'none';
+  const hasStroke = colors.strokeAlpha > 0 && colors.strokeWidth > 0;
+  const strokeAttrs = hasStroke
+    ? `stroke="${colors.stroke}" stroke-width="${number(colors.strokeWidth)}"${colors.dash.length ? ` stroke-dasharray="${colors.dash.join(' ')}"` : ''}`
+    : 'stroke="none"';
   const texts = layout.texts.filter(({ text }) => text).map((run) =>
     `<text x="${number(run.x)}" y="${number(run.y)}" text-anchor="${run.anchor}" dominant-baseline="text-before-edge" fill="${colors[run.ink]}" font-family="${xml(run.family)}" font-size="${run.size}" font-weight="${run.weight}">${xml(run.text)}</text>`);
+  const body = `<rect width="${number(width)}" height="${number(height)}" rx="${number(rx)}" fill="${fillAttr}" ${strokeAttrs}/>`
+    + (colors.fillAlpha > 0
+      ? `<rect x="1" y="1" width="${number(Math.max(0, width - 2))}" height="${CLASS_ENTITY_HEADER_HEIGHT - 1}" rx="${number(headerRx)}" fill="${colors.headerFill}"/>`
+      : '')
+    + (hasStroke
+      ? layout.dividers.map((y) => `<rect y="${number(y)}" width="${number(width)}" height="1" fill="${colors.stroke}"/>`).join('')
+      : '')
+    + texts.join('');
+  const wrapped = colors.opacity < 1 ? `<g opacity="${number(colors.opacity)}">${body}</g>` : body;
   return nodeGroup(`data-node-id="${xml(node.id)}" data-node-kind="${node.kind}" transform="${matrixAttribute(matrix)}"`,
-    `<rect width="${number(width)}" height="${number(height)}" rx="${number(Math.min(12, width / 2, height / 2))}" fill="${colors.fill}" stroke="${colors.stroke}" stroke-width="1.5"/>`
-    + `<rect x="1" y="1" width="${number(Math.max(0, width - 2))}" height="${CLASS_ENTITY_HEADER_HEIGHT - 1}" rx="11" fill="${colors.headerFill}"/>`
-    + layout.dividers.map((y) => `<rect y="${number(y)}" width="${number(width)}" height="1" fill="${colors.stroke}"/>`).join('')
-    + texts.join(''), wrapper);
+    wrapped, wrapper);
 }
 
 // The sequence renderer's geometry (PixiSequenceNodeRenderer, routeProjection): header, actor room, message rows.

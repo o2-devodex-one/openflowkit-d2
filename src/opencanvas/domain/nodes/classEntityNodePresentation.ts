@@ -7,7 +7,7 @@ type ClassMemberVisibility = 'public' | 'private' | 'protected' | 'package';
 
 export interface ClassMemberPresentation {
   readonly visibility: ClassMemberVisibility;
-  readonly symbol: '+' | '-' | '#' | '~';
+  readonly symbol: '' | '+' | '-' | '#' | '~';
   readonly signature: string;
 }
 
@@ -43,7 +43,7 @@ interface EntityNodePresentation extends SharedStructuredDataPresentation {
 
 export type ClassEntityNodePresentation = ClassNodePresentation | EntityNodePresentation;
 
-const VISIBILITY_BY_SYMBOL: Record<ClassMemberPresentation['symbol'], ClassMemberVisibility> = {
+const VISIBILITY_BY_SYMBOL: Record<Exclude<ClassMemberPresentation['symbol'], ''>, ClassMemberVisibility> = {
   '+': 'public',
   '-': 'private',
   '#': 'protected',
@@ -67,11 +67,11 @@ function stringList(value: unknown): readonly string[] {
 
 function parseClassMember(value: string): ClassMemberPresentation {
   const trimmed = value.trim();
-  const candidate = trimmed.charAt(0) as ClassMemberPresentation['symbol'];
+  const candidate = trimmed.charAt(0) as Exclude<ClassMemberPresentation['symbol'], ''>;
   const visibility = VISIBILITY_BY_SYMBOL[candidate];
   return visibility
     ? { visibility, symbol: candidate, signature: trimmed.slice(1).trim() }
-    : { visibility: 'public', symbol: '+', signature: trimmed };
+    : { visibility: 'public', symbol: '', signature: trimmed };
 }
 
 function parseLegacyEntityField(value: string): EntityFieldPresentation {

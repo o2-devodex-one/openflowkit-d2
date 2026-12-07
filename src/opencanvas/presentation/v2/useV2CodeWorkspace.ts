@@ -42,18 +42,19 @@ export function looksLikeDiagramCode(text: string): boolean {
   );
 }
 
-function pageToDraft(page: ScenePage | null): string {
+function pageToDraft(page: ScenePage | null, pages?: readonly ScenePage[]): string {
   if (!page || (page.nodes.length === 0 && page.connectors.length === 0)) return '';
-  return serializePageToD2(page);
+  return serializePageToD2(page, pages ? { pages } : undefined);
 }
 
 export function useV2CodeWorkspace(options: V2CodeWorkspaceOptions) {
   const {
-    page, pageRef, readOnly,
+    document, page, pageRef, readOnly,
     commit, applySelection, fitView, openPanel, pushToast, announce, focusCanvas, forgetHistory,
   } = options;
+  const pages = document?.pages;
 
-  const [draft, setDraft] = useState(() => pageToDraft(page));
+  const [draft, setDraft] = useState(() => pageToDraft(page, pages));
   const [generating, setGenerating] = useState(false);
   const [panelFocus, setPanelFocus] = useState(true);
   const [panelSelect, setPanelSelect] = useState(false);
@@ -75,10 +76,10 @@ export function useV2CodeWorkspace(options: V2CodeWorkspaceOptions) {
       timerRef.current = null;
     }
     syncSeqRef.current += 1;
-    const nextText = pageToDraft(page);
+    const nextText = pageToDraft(page, pages);
     setDraft(nextText);
     setDiagnostics([]);
-  }, [page]);
+  }, [page, pages]);
 
   useEffect(() => () => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);

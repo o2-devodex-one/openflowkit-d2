@@ -1,4 +1,4 @@
-import type { SceneConnector, SceneNode } from '../../opencanvas/domain/document/types';
+import type { SceneConnector, SceneNode, ScenePage } from '../../opencanvas/domain/document/types';
 import type { EntityFieldPresentation } from '../../opencanvas/domain/nodes/classEntityNodePresentation';
 import { DRAWN_SHAPE_FILL } from '../../opencanvas/domain/nodes/shapeNode';
 import {
@@ -167,6 +167,30 @@ export function emitBlock(header: string, bodyLines: readonly string[], indent: 
   return [`${indent}${header} {`, ...bodyLines.map((line) => `${indent}  ${line}`), `${indent}}`];
 }
 
+export function formatNodeComments(
+  node: SceneNode,
+  indent: string,
+  pages?: readonly ScenePage[],
+): string[] {
+  const out: string[] = [];
+  const rawNote = typeof node.metadata.note === 'string' ? node.metadata.note : '';
+  if (rawNote.trim().length > 0) {
+    const safeLines = rawNote.replace(/\r\n?/g, '\n').replace(/"""/g, '\\"\\"\\"').split('\n');
+    out.push(`${indent}"""`);
+    for (const line of safeLines) {
+      out.push(line.length > 0 ? `${indent}${line}` : '');
+    }
+    out.push(`${indent}"""`);
+  }
+  const rawLink = typeof node.metadata.pageLink === 'string' ? node.metadata.pageLink.trim() : '';
+  if (rawLink.length > 0) {
+    const linked = pages?.find((p) => p.id === rawLink);
+    const label = (linked?.name || rawLink).replace(/[\r\n]+/g, ' ').trim();
+    if (label) out.push(`${indent}# Page link: ${label}`);
+  }
+  return out;
+}
+
 export function appendStyleBlock(bodyLines: string[], styleLines: readonly string[]): void {
   if (styleLines.length === 0) return;
   if (styleLines.length === 1) {
@@ -182,6 +206,7 @@ export function serializeSequenceBlock(
   allNodes: readonly SceneNode[],
   allConnectors: readonly SceneConnector[],
   indent: string,
+  pages?: readonly ScenePage[],
 ): string[] {
   const label = typeof container.content.label === 'string' ? container.content.label.trim() : '';
   const children = allNodes.filter((n) => n.parentId === container.id);
@@ -195,6 +220,7 @@ export function serializeSequenceBlock(
   const bodyLines: string[] = ['shape: sequence_diagram'];
 
   for (const p of participants) {
+    bodyLines.push(...formatNodeComments(p, '', pages));
     const pLabel = typeof p.content.label === 'string' && p.content.label.trim() ? p.content.label.trim() : p.id;
     const pKey = uniqueKeyInScope(typeof p.metadata.d2Key === 'string' ? p.metadata.d2Key : undefined, pLabel, usedKeys);
     actorKeyById.set(p.id, pKey);

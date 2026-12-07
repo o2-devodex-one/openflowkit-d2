@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { ToastItem } from '../design-system';
 import { V2CodePanel } from './V2CodePanel';
 import type { useV2CodeWorkspace } from './useV2CodeWorkspace';
 import type { useV2Panels } from './useV2Panels';
@@ -9,6 +10,8 @@ interface SidePanelsProps {
   readonly code: ReturnType<typeof useV2CodeWorkspace>;
   /** Diagram as code on the rail (codeToggle). */
   readonly toggleCode: () => void;
+  readonly filename?: string;
+  readonly onToast?: (toast: ToastItem) => void;
   readonly children?: ReactNode;
 }
 
@@ -34,6 +37,8 @@ export function V2EditorSidePanels(p: SidePanelsProps): React.JSX.Element {
           onCodeChange={code.edit}
           diagnostics={code.diagnostics}
           syncing={code.generating}
+          {...(p.filename ? { filename: p.filename } : {})}
+          {...(p.onToast ? { onToast: p.onToast } : {})}
           onClose={() => { code.cancel(); panels.closeWorkspace(); }}
         />
       ) : null}

@@ -172,9 +172,11 @@ describe('resolveNodeStyle', () => {
     });
   });
 
-  it('text node defaults: no fill, no stroke, 16px medium', () => {
+  it('text node defaults: no fill, no stroke, 16px medium, and top-left alignment for D2 text blocks', () => {
     const style = resolveNodeStyle(node({ kind: 'text', content: { label: 'T' } }));
     expect(style).toMatchObject({ fill: 'transparent', strokeWidth: 0, fontSize: 16, fontWeight: 500 });
+    const d2Style = resolveNodeStyle(node({ kind: 'text', content: { label: 'T', d2TextKind: 'text' } }));
+    expect(d2Style).toMatchObject({ textAlign: 'start', textVerticalAlign: 'top' });
   });
 
   it('builds a CSS font shorthand scaled by zoom', () => {

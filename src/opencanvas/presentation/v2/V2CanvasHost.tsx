@@ -1,5 +1,5 @@
 import { createTransformSnapshot } from '../../domain/transforms/transformSelection';
-import { V2ShapeBadges } from './V2ShapeBadges';
+import { syncShapeBadgeDomPositions, V2ShapeBadges } from './V2ShapeBadges';
 import { useV2CanvasWheel } from './useV2CanvasWheel';
 import { openCanvasContextMenu } from './v2CanvasContextMenu';
 import { editorStyle } from './v2EditorStyle';
@@ -163,7 +163,13 @@ export function V2CanvasHost(props: V2CanvasHostProps): React.JSX.Element {
     snapToGrid: props.snapToGrid,
     // Renderer preview is immediate; the context bar fades out while a shape moves or resizes
     // and returns, at the settled anchor, on drop.
-    onTransformPreview: (result) => {
+    onTransformPreview: (result, copy) => {
+      syncShapeBadgeDomPositions(
+        props.sectionRef.current,
+        props.pageRef.current,
+        props.cameraRef.current,
+        result && !copy ? result.nodes : null,
+      );
       const bar = props.sectionRef.current?.querySelector<HTMLElement>('[data-context-bar]');
       if (!bar) return;
       if (result) { bar.dataset.gesture = 'true'; return; }

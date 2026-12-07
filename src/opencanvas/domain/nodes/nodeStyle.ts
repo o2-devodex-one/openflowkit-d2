@@ -189,12 +189,13 @@ function familyDefaults(node: SceneNode): FamilyDefaults {
           optionalPresentationString(c.customColor), 'slate', nodePaletteName(node)).text }
     : resolveNodeVisualStyle(basic?.colorKey, basic?.colorMode, basic?.customColor, nodePaletteName(node));
   const legacyBackground = text ? optionalPresentationString(c.backgroundColor) : undefined;
+  const d2Text = text && typeof node.content.d2TextKind === 'string';
   return {
     fill: legacyBackground ?? palette.bg, stroke: palette.border, strokeWidth: 1.5,
     text: text ? optionalPresentationString(c.customColor) ?? palette.text : palette.text,
     cornerRadius: basic?.shape === 'rounded' ? 12 : 0,
     fontSize: fontSizeFallback(node), fontWeight: text ? fontWeightValue(c.fontWeight, 500) : 600,
-    textAlign: 'center', textVerticalAlign: 'middle', textPadding: text ? 8 : 16, labelOnCanvas: false,
+    textAlign: d2Text ? 'start' : 'center', textVerticalAlign: d2Text ? 'top' : 'middle', textPadding: text ? 8 : 16, labelOnCanvas: false,
   };
 }
 

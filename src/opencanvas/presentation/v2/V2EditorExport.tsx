@@ -14,6 +14,7 @@ interface EditorExportProps {
   readonly shared: boolean;
   readonly onExported: () => void;
   readonly onOpenAnimation: () => void;
+  readonly onOpenFile: () => void;
   readonly pushToast: (toast: ToastItem) => void;
   readonly focusCanvas: () => void;
 }
@@ -39,7 +40,7 @@ export function V2EditorExport(p: EditorExportProps): React.JSX.Element {
         onToast={(title, tone, extra) => { p.pushToast({ id: `export-${Date.now()}`, tone, title, ...extra }); if (tone === 'success') p.onExported(); }}
         onOpenAnimation={p.onOpenAnimation} />
       <V2ShareBar canShare={!p.shared} shareOpen={exportOpen && exportDoor === 'bar-share'} exportOpen={exportOpen && exportDoor === 'bar-export'}
-        onShare={(anchor) => toggleBarPanel(anchor, 'bar-share')} onExport={(anchor) => toggleBarPanel(anchor, 'bar-export')} />
+        onShare={(anchor) => toggleBarPanel(anchor, 'bar-share')} onOpenFile={p.onOpenFile} onExport={(anchor) => toggleBarPanel(anchor, 'bar-export')} />
     </>
   );
 }

@@ -95,7 +95,7 @@ export function V2ExportMenu({
     if (!activePage || pageEmpty) return;
     let d2Text: string;
     try {
-      d2Text = serializePageToD2(activePage);
+      d2Text = serializePageToD2(activePage, { pages: document.pages });
     } catch (error) {
       onToast(error instanceof Error ? error.message : 'Couldn’t write this diagram as D2', 'danger');
       return;
@@ -176,7 +176,7 @@ export function V2ExportMenu({
     if (!activePage || pageEmpty) return;
     setSharing('code');
     try {
-      const d2Text = serializePageToD2(activePage);
+      const d2Text = serializePageToD2(activePage, { pages: document.pages });
       const url = await dslLink(d2Text, appBaseUrl(window.location.href), whole.name);
       if (!url) {
         onToast('Too long for an editable link', 'danger', { description: canShare ? 'Share a view-only link instead, or send the file.' : 'Send the file instead.' });

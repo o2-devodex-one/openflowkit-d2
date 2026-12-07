@@ -30,6 +30,7 @@ import { useV2EditorHints } from './useV2EditorHints';
 import { useV2EditorInput } from './useV2EditorInput';
 import { useV2EditorKeyboard } from './useV2EditorKeyboard';
 import { useV2EditorNotices } from './useV2EditorNotices';
+import { useV2OpenFile } from './useV2OpenFile';
 import { useV2ExportPanel } from './useV2ExportPanel';
 import { useV2Find } from './useV2Find';
 import { useV2History } from './useV2History';
@@ -90,6 +91,7 @@ export function V2EditorPage({ shared }: { readonly shared?: V2SharedView } = {}
   const pushToast = useCallback((toast: ToastItem) => {
     setToasts((current) => withToast(current, toast));
   }, []);
+  const openFile = useV2OpenFile(pushToast);
   const dismissToast = useCallback((toastId: string) => {
     setToasts((current) => current.filter((toast) => toast.id !== toastId));
   }, []);
@@ -235,6 +237,7 @@ export function V2EditorPage({ shared }: { readonly shared?: V2SharedView } = {}
         onDragOver={(event) => { if (imageFiles(event.dataTransfer).length > 0) event.preventDefault(); }}
         onDrop={input.handleDrop}
         onPaste={input.handlePaste}>
+        <input {...openFile.inputProps} />
         <input ref={input.imageInputRef} type="file" hidden
           accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif"
           onChange={(event) => {
@@ -262,7 +265,7 @@ export function V2EditorPage({ shared }: { readonly shared?: V2SharedView } = {}
               canvasDefaultColor={canvasDefaultColor} saveStatus={saveStatus} retrySave={retrySave} reload={load.reload}
               docReadOnly={docReadOnly} rendererStatus={rendererStatus} tool={tool} toolConfig={toolConfig}
               camera={camera} panels={panels} undo={undo} redo={redo} pushToast={pushToast}
-              shared={shared} exportPanel={exportPanel} commit={commit} setTool={setTool}
+              shared={shared} exportPanel={exportPanel} onOpenFile={openFile.trigger} commit={commit} setTool={setTool}
               pickShape={pickShape} pickConnector={pickConnector} gestureApiRef={gestureApiRef} input={input} fitAll={fitAll}
             />
             <V2EditorCanvas
@@ -291,9 +294,9 @@ export function V2EditorPage({ shared }: { readonly shared?: V2SharedView } = {}
             />
             <V2EditorExport exportPanel={exportPanel} session={session} page={page} selectedNodeIds={selection.nodeIds}
               selectedConnectorIds={selectedConnectorIds} shared={Boolean(shared)} onExported={() => setExported(true)}
-              onOpenAnimation={panels.openMotion} pushToast={pushToast} focusCanvas={focusCanvas}
+              onOpenAnimation={panels.openMotion} onOpenFile={openFile.trigger} pushToast={pushToast} focusCanvas={focusCanvas}
             />
-            <V2EditorSidePanels panels={panels} code={code} toggleCode={toggleCode}>
+            <V2EditorSidePanels panels={panels} code={code} toggleCode={toggleCode} filename={session.document?.name ?? 'diagram'} onToast={pushToast}>
               {page.nodes.length === 0 && page.connectors.length === 0 && !docReadOnly && rendererReady && tool === 'select'
                 ? <V2CanvasWelcome onOpen={openWorkspace}
                   blankDocument={session.document?.pages.every((candidate) => candidate.nodes.length === 0 && candidate.connectors.length === 0) ?? true} /> : null}

@@ -25,11 +25,12 @@ const MODES = [
 const modeById = (id: V2WorkspaceMode) => MODES.find((mode) => mode.id === id)!;
 
 /** The document bar's pair at the right edge: the same top line, the workspace rail hangs below it. */
-export function V2ShareBar({ canShare, shareOpen, exportOpen, onShare, onExport }: {
+export function V2ShareBar({ canShare, shareOpen, exportOpen, onShare, onOpenFile, onExport }: {
   canShare: boolean;
   shareOpen: boolean;
   exportOpen: boolean;
   onShare: (anchor: HTMLElement) => void;
+  onOpenFile: () => void;
   onExport: (anchor: HTMLElement) => void;
 }) {
   return (
@@ -41,6 +42,9 @@ export function V2ShareBar({ canShare, shareOpen, exportOpen, onShare, onExport 
             Share
           </Button>
         ) : null}
+        <Button variant="quiet" onClick={onOpenFile}>
+          Open file
+        </Button>
         <Button variant="primary" aria-haspopup="dialog" aria-expanded={exportOpen}
           onClick={(event) => onExport(event.currentTarget)}>
           Export

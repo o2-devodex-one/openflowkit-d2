@@ -10,6 +10,7 @@ import {
   emitBlock,
   escapeClassMemberKey,
   formatD2Key,
+  formatNodeComments,
   formatPipeBlock,
   quoteD2String,
   serializeConnectorStyle,
@@ -21,7 +22,8 @@ import {
 const FREEFORM_STROKE_KINDS = new Set(['pen', 'highlighter', 'line', 'arrow']);
 
 /** Serialize an entire ScenePage into valid, clean D2 source code. */
-export function serializePageToD2(page: ScenePage): string {
+export function serializePageToD2(page: ScenePage, options?: { readonly pages?: readonly ScenePage[] }): string {
+  const pages = options?.pages;
   const nodes = page.nodes.filter((n) => !FREEFORM_STROKE_KINDS.has(n.kind));
   if (nodes.length === 0 && page.connectors.length === 0) return '';
 
@@ -48,12 +50,13 @@ export function serializePageToD2(page: ScenePage): string {
       pathByNodeId.set(node.id, fullPath);
 
       const category = d2CategoryOfNode(node);
+      scopeLines.push(...formatNodeComments(node, indent, pages));
 
       if (category === 'sequence_diagram') {
         for (const child of nodes) {
           if (child.parentId === node.id) sequenceHandledIds.add(child.id);
         }
-        scopeLines.push(...serializeSequenceBlock(node, key, nodes, page.connectors, indent));
+        scopeLines.push(...serializeSequenceBlock(node, key, nodes, page.connectors, indent, pages));
         continue;
       }
 

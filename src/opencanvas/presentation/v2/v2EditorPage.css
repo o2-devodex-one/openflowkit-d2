@@ -281,8 +281,10 @@
 .ofk-v2-code-suggestions > button[aria-selected='true'], .ofk-v2-code-suggestions > button:hover { background: var(--ofk-raised); }
 .ofk-v2-code-panel .ofk-panel-body { overflow: hidden; }
 .ofk-v2-code-panel .ofk-v2-panel-stack { gap: 10px; height: 100%; }
-.ofk-code-caption { display: flex; justify-content: space-between; color: var(--ofk-muted); font-size: 11px; }
+.ofk-code-caption { display: flex; align-items: center; gap: 8px; color: var(--ofk-muted); font-size: 11px; }
 .ofk-code-caption > span:first-child { color: var(--ofk-secondary); font-weight: 500; }
+.ofk-code-caption-actions { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; }
+.ofk-code-caption-actions .ofk-button { min-height: 24px; padding: 0 8px; font-size: 11px; }
 .ofk-code-palette-label { font-size: 11px; color: var(--ofk-secondary); }
 .ofk-v2-code-panel .ofk-v2-panel-footer kbd { margin-left: 6px; font: 11px var(--ofk-font-mono, monospace); opacity: 0.6; }
 .ofk-v2-code-warning { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--ofk-warningSoft); color: var(--ofk-warning); font-size: 12px; line-height: 1.45; }
@@ -1631,6 +1633,10 @@
   display: inline-flex;
   gap: 2px;
 }
+.ofk-d2-vis-select {
+  flex: 0 0 auto;
+  width: 96px;
+}
 .ofk-d2-flag {
   padding: 3px 5px;
   font-size: 10px;
@@ -1652,6 +1658,32 @@
   justify-content: flex-end;
   gap: 6px;
   margin-top: 8px;
+}
+.ofk-style-row:has(.ofk-d2-format-segmented) {
+  grid-template-columns: 1fr;
+  row-gap: 6px;
+}
+.ofk-style-row:has(.ofk-d2-format-segmented) > :not(.ofk-style-row-label) {
+  grid-column: 1;
+}
+.ofk-d2-format-segmented .ofk-segmented {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 4px;
+  background: transparent;
+}
+.ofk-d2-format-segmented .ofk-segmented label {
+  flex: 1 1 auto;
+  min-width: fit-content;
+  padding-inline: 10px;
+  border: 1px solid var(--ofk-border);
+  background: var(--ofk-surface);
+}
+.ofk-d2-format-segmented .ofk-segmented label[data-selected] {
+  background: var(--ofk-raised);
+  border-color: var(--ofk-accent);
+  color: var(--ofk-text);
 }
 .ofk-d2-badge-icon {
   display: inline-flex;

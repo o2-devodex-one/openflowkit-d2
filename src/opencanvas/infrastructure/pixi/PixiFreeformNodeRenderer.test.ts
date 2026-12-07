@@ -82,4 +82,36 @@ describe('Pixi freeform node renderer', () => {
     expect(widths).toHaveLength(2);
     expect(widths[1]).toBeGreaterThan(widths[0]);
   });
+
+  it('draws all D2 Text & Code formats with uniform code card colors and displays a "Text" label for text format', () => {
+    const renderer = new PixiFreeformNodeRenderer(vi.fn());
+    const fills: number[] = [];
+    const strokes: number[] = [];
+    let textChildren: string[] = [];
+
+    for (const d2TextKind of ['text', 'markdown', 'code', 'latex'] as const) {
+      const node = createTestNode(`n-${d2TextKind}`, {
+        kind: 'text',
+        size: { width: 220, height: 100 },
+        content: {
+          label: 'Sample body',
+          d2TextKind,
+          ...(d2TextKind !== 'text' ? { d2Source: 'Sample body' } : {}),
+          ...(d2TextKind === 'code' ? { codeLang: 'ts' } : {}),
+        },
+      });
+      const result = renderer.drawNode(node, IDENTITY_MATRIX, graphicsStub(), renderer.beginDraw(), '#f7f7f5');
+      fills.push(result.debug!.fill);
+      strokes.push(result.debug!.stroke);
+      if (d2TextKind === 'text') {
+        textChildren = result.label.children
+          .map((c) => ('text' in c ? String((c as { text: string }).text) : ''))
+          .filter(Boolean);
+      }
+    }
+
+    expect(fills).toEqual([0x0f172a, 0x0f172a, 0x0f172a, 0x0f172a]);
+    expect(strokes).toEqual([0x334155, 0x334155, 0x334155, 0x334155]);
+    expect(textChildren[0]).toBe('Text');
+  });
 });

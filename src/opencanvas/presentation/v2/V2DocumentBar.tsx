@@ -20,16 +20,13 @@ import {
   IconMessageCircle,
   IconShare2,
 } from '@tabler/icons-react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import type { SceneDocumentV1 } from '../../domain/document/types';
 import { createV2Repository } from '../../../services/storage/v2/v2Repository';
-import { importFiles, importSummary, openedNotice } from '../../../services/storage/v2/backup';
-import { track } from '../../../services/usage/usage';
 import { buildV1Backup, readV1ImportMarker } from '../../../services/storage/v2/v1Import';
 import { downloadTextFile } from './v2Export';
-import type { HomeNotice } from './V2LegacyRoutes';
-import { mintV2Id, type V2StartIntent } from './v2Document';
-import { IMPORT_ACCEPT, copyName } from './homeLibrary';
+import { mintV2Id } from './v2Document';
+import { copyName } from './homeLibrary';
 import { DOCS_URL } from './homeStars';
 import {
   Button,
@@ -59,6 +56,7 @@ interface V2DocumentBarProps extends V2SettingsProps {
   readonly onReload: () => void;
   readonly onToast: (toast: ToastItem) => void;
   readonly onRename: (name: string) => void;
+  readonly onOpenFile: () => void;
   /** Opens the shared export panel, anchored on the canvas-menu button. */
   readonly onOpenExport: (anchor: HTMLElement | null) => void;
   /** Where sharing is offered; the bar at the right edge hides on a phone, so the menu keeps the way in. */
@@ -142,39 +140,7 @@ export function V2DocumentBar(props: V2DocumentBarProps): React.JSX.Element {
       .finally(() => setCopying(false));
   };
 
-  // Open files (our .json or a backup, a V1 file, diagram text) as new diagrams, the way Home's Import does, and go there.
   const navigate = useNavigate();
-  const fileRef = useRef<HTMLInputElement>(null);
-  // A file the person picked is always tried (a renamed backup still opens); what isn't a diagram says so below.
-  const openFiles = async (files: readonly File[]): Promise<void> => {
-    if (!files.length) return;
-    const report = await importFiles(files, createV2Repository(window.indexedDB), () => mintV2Id('doc'));
-    if (report.draw) { navigate(`/d/${mintV2Id('doc')}`, { state: { source: report.draw.source, name: report.draw.name } satisfies V2StartIntent }); return; }
-    if (report.count) track('created_import');
-    const failed = report.problems.length > 0;
-    if (report.count === 1 && !failed && report.firstId) {
-      const notice = openedNotice(report);
-      navigate(`/d/${report.firstId}`, notice ? { state: { openedNotice: notice } } : undefined);
-      return;
-    }
-    if (!report.count) {
-      props.onToast({ id: `toast-${Date.now()}`, tone: 'danger', title: 'Couldn’t open that file', description: report.problems.join('; ') });
-      return;
-    }
-    const parts = [importSummary(report)];
-    if (failed) parts.push(`Couldn’t open ${report.problems.join('; ')}.`);
-    parts.push(...report.notes, ...report.losses);
-    navigate('/home', { state: { notice: parts.join(' '), tone: failed || report.notes.length + report.losses.length ? 'warning' : 'success' } satisfies HomeNotice });
-  };
-  // What opening the file had to change, told once in the new document's editor.
-  const location = useLocation();
-  const opened = (location.state as { openedNotice?: ReturnType<typeof openedNotice> } | null)?.openedNotice;
-  useEffect(() => {
-    if (!opened) return;
-    props.onToast({ id: `toast-${Date.now()}`, tone: 'warning', ...opened });
-    navigate(location.pathname, { replace: true, state: null });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opened file
-  }, [opened]);
 
   // A conflict's other way out: this tab's version, kept as a diagram of its own, instead of reloading it away.
   const saveCopy = async (): Promise<void> => {
@@ -267,7 +233,7 @@ export function V2DocumentBar(props: V2DocumentBarProps): React.JSX.Element {
         <MenuSeparator />
         <MenuItem icon={<Icon icon={IconPencil} />} disabled={props.readOnly} onSelect={startRename}>Rename diagram</MenuItem>
         <MenuItem icon={<Icon icon={IconSettings} />} onSelect={() => openPanel('settings')}>Settings</MenuItem>
-        <MenuItem icon={<Icon icon={IconFileImport} />} onSelect={() => fileRef.current?.click()}>Open file…</MenuItem>
+        <MenuItem icon={<Icon icon={IconFileImport} />} onSelect={props.onOpenFile}>Open file…</MenuItem>
         {props.onOpenShare ? (
           <MenuItem icon={<Icon icon={IconShare2} />} onSelect={() => { setPanel(null); props.onOpenShare?.(settingsRef.current); }}>Share…</MenuItem>
         ) : null}
@@ -297,12 +263,6 @@ export function V2DocumentBar(props: V2DocumentBarProps): React.JSX.Element {
         <MenuItem icon={<Icon icon={IconBook2} />} onSelect={() => { window.open(DOCS_URL, '_blank', 'noopener'); }}>Docs</MenuItem>
         <MenuItem icon={<Icon icon={IconMessageCircle} />} onSelect={() => openPanel('feedback')}>Send feedback…</MenuItem>
       </Menu>
-      <input ref={fileRef} type="file" accept={IMPORT_ACCEPT} multiple hidden aria-hidden="true" tabIndex={-1}
-        onChange={(event) => {
-          const files = [...(event.currentTarget.files ?? [])];
-          event.currentTarget.value = '';
-          if (files.length) void openFiles(files).catch((error: unknown) => toast(error instanceof Error ? error.message : 'Couldn’t open the file', 'danger'));
-        }} />
       <V2Settings open={panel === 'settings'} anchorRef={settingsRef} onClose={() => closePanel('settings')}
         preferences={props.preferences} canvasDefaultColor={props.canvasDefaultColor}
         onPreferencesChange={props.onPreferencesChange} />

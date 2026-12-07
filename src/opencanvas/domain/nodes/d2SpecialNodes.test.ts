@@ -115,5 +115,39 @@ describe('d2SpecialNodes', () => {
     const updateGrid = buildUpdateD2GridCommand(doc.pages[0]!, grid.containerId, { columns: 3, gridGap: 20, dominant: 'columns' });
     doc = applyDocumentCommand(doc, updateGrid!).document;
     expect((doc.pages[0]!.nodes.find((n) => n.id === grid.containerId)?.content.d2Grid as { columns?: number }).columns).toBe(3);
+
+    const gridToOneRow = buildUpdateD2GridCommand(doc.pages[0]!, grid.containerId, { rows: 1, gridGap: 16, dominant: 'rows' });
+    expect(gridToOneRow).not.toBeNull();
+    doc = applyDocumentCommand(doc, gridToOneRow!).document;
+    const oneRowChildren = doc.pages[0]!.nodes.filter((n) => n.parentId === grid.containerId);
+    expect(new Set(oneRowChildren.map((c) => c.transform.translation.y)).size).toBe(1);
+
+    const beforeHeight = doc.pages[0]!.nodes.find((n) => n.id === grid.containerId)!.size.height;
+    const gridToFourRows = buildUpdateD2GridCommand(doc.pages[0]!, grid.containerId, { rows: 4, gridGap: 16, dominant: 'rows' });
+    expect(gridToFourRows).not.toBeNull();
+    doc = applyDocumentCommand(doc, gridToFourRows!).document;
+    const afterHeight = doc.pages[0]!.nodes.find((n) => n.id === grid.containerId)!.size.height;
+    expect(afterHeight).toBeGreaterThan(beforeHeight);
+  });
+
+  it('returns null instead of emitting no-op set-node or set-page commands when fields are unchanged', () => {
+    const mint = makeMint();
+    let doc = makeDoc();
+    const text = createD2TextNode(doc.pages[0]!, { id: 'txt1', at: { x: 0, y: 0 }, kind: 'markdown' });
+    const img = createD2ImageNode(doc.pages[0]!, { id: 'img1', at: { x: 0, y: 0 } });
+    const sql = createD2SqlTableNode(doc.pages[0]!, { id: 'sql1', at: { x: 0, y: 0 } });
+    const uml = createD2UmlClassNode(doc.pages[0]!, { id: 'uml1', at: { x: 0, y: 0 } });
+    for (const [idx, node] of [text, img, sql, uml].entries()) {
+      doc = applyDocumentCommand(doc, { kind: 'insert-node', id: `ins:${node.id}`, label: 'add', pageId: 'p1', index: idx, node }).document;
+    }
+    const seq = createD2SequenceDiagramCommands(doc.pages[0]!, { at: { x: 0, y: 400 }, mintId: mint });
+    doc = applyDocumentCommand(doc, seq.command).document;
+
+    expect(buildSetD2TextCommand(doc.pages[0]!, 'txt1', { source: text.content.d2Source as string })).toBeNull();
+    expect(buildSetD2ImageCommand(doc.pages[0]!, 'img1', { label: 'Image', url: img.content.sourceUrl as string })).toBeNull();
+    expect(buildSetSqlTableFieldsCommand(doc.pages[0]!, 'sql1', sql.content.erFields as unknown as Parameters<typeof buildSetSqlTableFieldsCommand>[2], 'users')).toBeNull();
+    expect(buildSetUmlClassMembersCommand(doc.pages[0]!, 'uml1', uml.content.classAttributes as string[], uml.content.classMethods as string[], 'Service')).toBeNull();
+    const spec = readD2SequenceSpec(doc.pages[0]!, seq.containerId)!;
+    expect(buildUpdateD2SequenceCommand(doc.pages[0]!, seq.containerId, spec, mint)).toBeNull();
   });
 });

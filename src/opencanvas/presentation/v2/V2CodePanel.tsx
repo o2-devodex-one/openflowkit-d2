@@ -1,12 +1,16 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { IconCopy, IconDownload } from '@tabler/icons-react';
 import type { DslDiagnostic } from '../../../dsl/ast';
 import { D2_AUTOCOMPLETE_WORDS, tokenizeD2, type D2Token } from '../../../dsl/d2/highlightD2';
-import { Panel } from '../design-system';
+import { Button, Icon, Panel, type ToastItem } from '../design-system';
+import { downloadTextFile, slug } from './v2Export';
 
 export function V2CodePanel({
   code,
   diagnostics,
   syncing = false,
+  filename = 'diagram',
+  onToast,
   onCodeChange,
   onClose,
   autoFocus = true,
@@ -15,13 +19,21 @@ export function V2CodePanel({
   code: string;
   diagnostics: readonly DslDiagnostic[];
   syncing?: boolean;
+  filename?: string;
+  onToast?: (toast: ToastItem) => void;
   onCodeChange: (code: string) => void;
   onClose: () => void;
   autoFocus?: boolean;
   selectAll?: boolean;
 }) {
   const errors = code.trim() ? diagnostics.filter((item) => item.severity !== 'info') : [];
+  const hasCode = code.trim().length > 0;
   const editorRef = useRef<HTMLTextAreaElement>(null);
+  const [copied, setCopied] = useState(false);
+  const copiedTimerRef = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
+  }, []);
   useLayoutEffect(() => {
     const editor = editorRef.current;
     if (!autoFocus || !editor) return;
@@ -87,12 +99,40 @@ export function V2CodePanel({
     setSuggestions([]);
   };
 
+  const copyCode = async () => {
+    if (!hasCode) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = window.setTimeout(() => setCopied(false), 1600);
+      onToast?.({ id: `d2-copy-${Date.now()}`, tone: 'success', title: 'D2 code copied' });
+    } catch {
+      onToast?.({ id: `d2-copy-${Date.now()}`, tone: 'danger', title: 'Couldn’t copy D2 code', description: 'This browser blocked the clipboard.' });
+    }
+  };
+
+  const downloadD2 = () => {
+    if (!hasCode) return;
+    const d2Filename = `${slug(filename, 'diagram')}.d2`;
+    downloadTextFile(d2Filename, code, 'text/plain');
+    onToast?.({ id: `d2-dl-${Date.now()}`, tone: 'success', title: `${d2Filename} downloaded` });
+  };
+
   return (
     <Panel title="Diagram as code" onClose={onClose} autoFocus={autoFocus} className="ofk-v2-workspace-panel ofk-v2-code-panel">
       <div className="ofk-v2-panel-stack">
         <div className="ofk-code-caption">
           <span>D2</span>
           <span>{syncing ? 'Syncing…' : 'Live sync'}</span>
+          <div className="ofk-code-caption-actions">
+            <Button variant="quiet" disabled={!hasCode} aria-label="Copy D2 code" onClick={() => { void copyCode(); }}>
+              <Icon icon={IconCopy} /> {copied ? 'Copied' : 'Copy'}
+            </Button>
+            <Button variant="quiet" disabled={!hasCode} aria-label="Download D2 file" onClick={downloadD2}>
+              <Icon icon={IconDownload} /> Download
+            </Button>
+          </div>
         </div>
         <div className="ofk-v2-code-editor-wrap">
           <pre ref={highlightRef} className="ofk-v2-code-highlight" aria-hidden="true">{highlighted}</pre>

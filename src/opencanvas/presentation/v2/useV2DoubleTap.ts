@@ -29,6 +29,7 @@ export function useV2DoubleTap(optionsRef: RefObject<V2PointerOptions>) {
         return;
       }
       if (nodeId) {
+        if (page?.nodes.find(({ id }) => id === nodeId)?.kind === 'text') return;
         // Charts are data: their double-click edits the numbers, not a label.
         if (opts.onOpenChartData?.(nodeId)) return;
         opts.openEditor(nodeId);

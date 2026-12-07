@@ -141,35 +141,43 @@ describe('D2 codec (serializePageToD2 & parseD2ToPage)', () => {
     expect(check.valid, JSON.stringify(check.diagnostics)).toBe(true);
   });
 
-  it('never leaks shape Markdown notes or page links into D2 syntax and preserves them across re-parses', async () => {
+  it('exports Markdown notes as block comments and page links as line comments in valid D2 while preserving metadata across re-parses', async () => {
     const initial = parseD2ToPage('api: "API Gateway"\ndb: "Database" { shape: cylinder }\napi -> db', emptyPage()).page;
     const withMeta: ScenePage = {
       ...initial,
       nodes: initial.nodes.map((node) =>
         node.metadata.d2Key === 'api'
-          ? { ...node, metadata: { ...node.metadata, note: '## Gateway\nHandles auth', pageLink: 'page-2' } }
+          ? { ...node, metadata: { ...node.metadata, note: '## Gateway\nHandles auth with """ quotes', pageLink: 'page-2' } }
           : node,
       ),
     };
+    const pages: readonly ScenePage[] = [
+      withMeta,
+      { ...emptyPage(), id: 'page-2', name: 'Gateway Details' },
+    ];
 
-    const serialized = serializePageToD2(withMeta);
-    expect(serialized).not.toContain('Handles auth');
-    expect(serialized).not.toContain('page-2');
+    const serialized = serializePageToD2(withMeta, { pages });
+    expect(serialized).toContain('"""');
+    expect(serialized).toContain('## Gateway');
+    expect(serialized).toContain('Handles auth');
+    expect(serialized).toContain('# Page link: Gateway Details');
 
     const check = await validateD2(serialized);
-    expect(check.valid).toBe(true);
+    expect(check.valid, `${serialized}\n---\n${JSON.stringify(check.diagnostics)}`).toBe(true);
 
-    const updated = parseD2ToPage(`${serialized}\ndb -> cache`, withMeta).page;
-    const apiNode = updated.nodes.find((n) => n.metadata.d2Key === 'api');
-    expect(apiNode?.metadata.note).toBe('## Gateway\nHandles auth');
+    const reparsed = parseD2ToPage(`${serialized}\ndb -> cache`, withMeta);
+    expect(reparsed.diagnostics).toEqual([]);
+    const apiNode = reparsed.page.nodes.find((n) => n.metadata.d2Key === 'api');
+    expect(apiNode?.metadata.note).toBe('## Gateway\nHandles auth with """ quotes');
     expect(apiNode?.metadata.pageLink).toBe('page-2');
+    expect(reparsed.page.nodes.some((n) => n.metadata.d2Key === 'cache')).toBe(true);
   });
 
-  it('tokenizes D2 source without dropping characters', () => {
-    const src = 'a -> b: "hi" # comment\nstyle.fill: "#fff"';
+  it('tokenizes D2 source including block and line comments without dropping characters', () => {
+    const src = '"""\nblock comment\n"""\na -> b: "hi" # comment\nstyle.fill: "#fff"';
     const tokens = tokenizeD2(src);
     expect(tokens.some((t) => t.kind === 'arrow')).toBe(true);
     expect(tokens.some((t) => t.kind === 'string')).toBe(true);
-    expect(tokens.some((t) => t.kind === 'comment')).toBe(true);
+    expect(tokens.filter((t) => t.kind === 'comment').length).toBeGreaterThanOrEqual(3);
   });
 });

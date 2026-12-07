@@ -35,6 +35,7 @@ interface EditorChromeProps {
   readonly pushToast: (toast: ToastItem) => void;
   readonly shared: { readonly onEdit: () => Promise<void> } | undefined;
   readonly exportPanel: ReturnType<typeof useV2ExportPanel>;
+  readonly onOpenFile: () => void;
   readonly commit: (command: DocumentCommand) => void;
   readonly setTool: (tool: V2Tool) => void;
   readonly pickShape: React.ComponentProps<typeof V2Chrome>['onPickShape'];
@@ -73,6 +74,7 @@ export function V2EditorChrome(p: EditorChromeProps): React.JSX.Element {
       }}
       {...(shared ? { onEditShared: shared.onEdit } : {})}
       onOpenExport={(anchor) => exportPanel.openExport(anchor, 'page')}
+      onOpenFile={p.onOpenFile}
       {...(shared ? {} : { onOpenShare: (anchor: HTMLElement | null) => exportPanel.openExport(anchor, 'page', 'menu-share') })}
       onDismissExport={() => exportPanel.setExportOpen(false)}
       onToolChange={p.setTool}

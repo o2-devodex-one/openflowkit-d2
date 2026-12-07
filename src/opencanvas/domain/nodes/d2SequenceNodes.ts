@@ -1,3 +1,4 @@
+import { areStructurallyEqual } from '../commands/equality';
 import type {
   BatchDocumentCommand as BatchCommand,
   DocumentCommand,
@@ -132,23 +133,27 @@ export function buildUpdateD2SequenceCommand(
 ): SetPageCommand | null {
   const container = page.nodes.find((n) => n.id === containerId);
   if (!container || container.content.d2Kind !== 'sequence_diagram') return null;
+  const currentSpec = readD2SequenceSpec(page, containerId);
+  if (currentSpec && areStructurallyEqual(currentSpec, spec)) return null;
   const childIds = new Set(page.nodes.filter((n) => n.parentId === containerId).map((n) => n.id));
   const built = buildSequenceSubgraph(page, containerId, container.transform.translation, container.zIndex, spec, mintId);
   const keptNodes = page.nodes.filter((n) => n.id !== containerId && !childIds.has(n.id));
   const keptConnectors = page.connectors.filter(
     (c) => !(c.source.nodeId && childIds.has(c.source.nodeId)) && !(c.target.nodeId && childIds.has(c.target.nodeId)),
   );
+  const after: ScenePage = {
+    ...page,
+    nodes: [...keptNodes, ...built.nodes],
+    connectors: [...keptConnectors, ...built.connectors],
+  };
+  if (areStructurallyEqual(page, after)) return null;
   return {
     kind: 'set-page',
     id: `d2-seq:${containerId}`,
     label: 'Update sequence diagram',
     pageId: page.id,
     before: page,
-    after: {
-      ...page,
-      nodes: [...keptNodes, ...built.nodes],
-      connectors: [...keptConnectors, ...built.connectors],
-    },
+    after,
   };
 }
 

@@ -110,10 +110,14 @@ function overflowText(remaining: number, x: number, y: number): ClassEntityText[
 
 function memberTexts(rows: readonly ClassMemberPresentation[], slots: number, x: number, y: number, width: number): ClassEntityText[] {
   const visible = visibleRowCount(rows.length, slots);
+  const shown = rows.slice(0, visible);
+  const symbolOffset = shown.some((row) => row.symbol !== '') ? 16 : 0;
   return [
-    ...rows.slice(0, visible).flatMap((row, index): ClassEntityText[] => [
-      { text: row.symbol, x, y: y + index * CLASS_ENTITY_ROW_HEIGHT + 1, anchor: 'start', size: 11, weight: 700, ink: 'subText', family: MONO_FONT },
-      { text: truncateTextToWidth(row.signature, width - 18), x: x + 16, y: y + index * CLASS_ENTITY_ROW_HEIGHT + 1, anchor: 'start', size: 11, weight: 400, ink: 'text', family: MONO_FONT },
+    ...shown.flatMap((row, index): ClassEntityText[] => [
+      ...(row.symbol
+        ? [{ text: row.symbol, x, y: y + index * CLASS_ENTITY_ROW_HEIGHT + 1, anchor: 'start' as const, size: 11, weight: 700 as const, ink: 'subText' as const, family: MONO_FONT }]
+        : []),
+      { text: truncateTextToWidth(row.signature, width - symbolOffset - 2), x: x + symbolOffset, y: y + index * CLASS_ENTITY_ROW_HEIGHT + 1, anchor: 'start', size: 11, weight: 400, ink: 'text', family: MONO_FONT },
     ]),
     ...overflowText(rows.length - visible, x, y + visible * CLASS_ENTITY_ROW_HEIGHT),
   ];

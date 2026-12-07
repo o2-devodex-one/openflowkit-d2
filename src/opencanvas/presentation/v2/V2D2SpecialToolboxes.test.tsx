@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { d2CategoryOfNode } from '../../../dsl/d2/d2Catalog';
@@ -5,6 +6,7 @@ import { serializePageToD2 } from '../../../dsl/d2/serializePageToD2';
 import { validateD2 } from '../../../services/d2/d2Engine';
 import { applyDocumentCommand } from '../../domain/commands/execute';
 import type { DocumentCommand } from '../../domain/commands/types';
+import type { SceneDocumentV1 } from '../../domain/document/types';
 import {
   createD2GridDiagramCommands,
   createD2ImageNode,
@@ -42,23 +44,56 @@ describe('V2D2SpecialToolboxes + D2 validation', () => {
     run(grid.command);
 
     for (const id of ['n-md', 'n-img', 'n-sql', 'n-cls', seq.containerId, grid.containerId]) {
-      const node = p0().nodes.find((n) => n.id === id)!;
-      const category = d2CategoryOfNode(node);
-      const { unmount } = render(
-        <V2D2SpecialToolbox category={category} page={p0()} node={node} open onToggle={vi.fn()} onClose={vi.fn()} commit={run} />,
-      );
+      function Harness() {
+        const [stateDoc, setStateDoc] = useState<SceneDocumentV1>(doc);
+        const page = stateDoc.pages[0]!;
+        const node = page.nodes.find((n) => n.id === id)!;
+        return (
+          <V2D2SpecialToolbox
+            category={d2CategoryOfNode(node)}
+            page={page}
+            node={node}
+            open
+            onToggle={vi.fn()}
+            onClose={vi.fn()}
+            commit={(cmd) => {
+              run(cmd);
+              setStateDoc(doc);
+            }}
+          />
+        );
+      }
+      const category = d2CategoryOfNode(p0().nodes.find((n) => n.id === id)!);
+      const { unmount } = render(<Harness />);
       if (category === 'markdown') {
-        fireEvent.change(screen.getByRole('textbox', { name: 'Block content' }), { target: { value: '# Architecture' } });
+        const box = screen.getByRole('textbox', { name: 'Block content' });
+        fireEvent.change(box, { target: { value: '# Architecture' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+        // Clicking Apply again with unchanged content must be a safe no-op.
         fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
       } else if (category === 'image') {
         const input = screen.getByRole('textbox', { name: 'Image label' });
         fireEvent.change(input, { target: { value: 'Web App' } });
         fireEvent.blur(input);
       } else if (category === 'sql_table') {
+        const col1 = screen.getByRole('textbox', { name: 'Column 1 name' });
+        // Blurring without modifying must not emit a no-op set-node error.
+        fireEvent.blur(col1);
+        fireEvent.change(col1, { target: { value: 'account_id' } });
+        fireEvent.blur(col1);
         const input = screen.getByRole('textbox', { name: 'Table name' });
         fireEvent.change(input, { target: { value: 'accounts' } });
         fireEvent.blur(input);
       } else if (category === 'class') {
+        const f1 = screen.getByRole('textbox', { name: 'Field 1' });
+        fireEvent.focus(f1);
+        fireEvent.blur(f1);
+        fireEvent.click(screen.getByRole('button', { name: 'Add field' }));
+        const f3 = screen.getByRole('textbox', { name: 'Field 3' }) as HTMLInputElement;
+        expect(f3.value).not.toContain('+');
+        const vis3 = screen.getByRole('combobox', { name: 'Field 3 visibility' }) as HTMLSelectElement;
+        expect(vis3.value).toBe('');
+        fireEvent.change(vis3, { target: { value: '-' } });
         const input = screen.getByRole('textbox', { name: 'Class name' });
         fireEvent.change(input, { target: { value: 'AccountService' } });
         fireEvent.blur(input);
@@ -68,6 +103,9 @@ describe('V2D2SpecialToolboxes + D2 validation', () => {
         fireEvent.blur(input);
       } else if (category === 'grid') {
         fireEvent.click(screen.getByRole('button', { name: 'Add cell' }));
+        const rowsInput = screen.getByRole('spinbutton', { name: 'Grid rows' });
+        fireEvent.change(rowsInput, { target: { value: '3' } });
+        fireEvent.keyDown(rowsInput, { key: 'Enter' });
       }
       unmount();
     }
@@ -76,9 +114,11 @@ describe('V2D2SpecialToolboxes + D2 validation', () => {
     const report = await validateD2(d2);
     expect(report.valid).toBe(true);
     expect(d2).toContain('accounts');
+    expect(d2).toContain('account_id');
     expect(d2).toContain('AccountService');
+    expect(d2).toContain('-field');
     expect(d2).toContain('shape: sequence_diagram');
-    expect(d2).toContain('grid-rows');
+    expect(d2).toContain('grid-rows: 3');
   });
 });
 
@@ -104,7 +144,8 @@ describe('V2NodeNotePopover', () => {
     expect(screen.getByText('API Docs')).toBeTruthy();
 
     const d2 = serializePageToD2(doc.pages[0]!);
-    expect(d2).not.toContain('API Docs');
+    expect(d2).toContain('"""');
+    expect(d2).toContain('# API Docs');
     expect((await validateD2(d2)).valid).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
@@ -114,7 +155,7 @@ describe('V2NodeNotePopover', () => {
 });
 
 describe('V2NodePageLinkPopover', () => {
-  it('supports create+link, Go to Page navigation, and remove link across all 3 states', () => {
+  it('supports create+link, Go to Page navigation, and remove link across all 3 states and exports D2 line comment', async () => {
     let doc = createEmptyV2Document('d2-links');
     const run = (cmd: DocumentCommand) => {
       doc = applyDocumentCommand(doc, cmd).document;
@@ -132,6 +173,10 @@ describe('V2NodePageLinkPopover', () => {
     expect(doc.pages).toHaveLength(2);
     const linkedId = doc.pages[0]!.nodes[0]!.metadata.pageLink;
     expect(linkedId).toBe(doc.pages[1]!.id);
+
+    const d2 = serializePageToD2(doc.pages[0]!, { pages: doc.pages });
+    expect(d2).toContain(`# Page link: ${doc.pages[1]!.name}`);
+    expect((await validateD2(d2)).valid).toBe(true);
 
     rerender(
       <V2NodePageLinkPopover document={doc} page={doc.pages[0]!} node={doc.pages[0]!.nodes[0]!} commit={run} onSelectPage={onSelectPage} />,

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { V2CodePanel } from './V2CodePanel';
 
 const panel = (code: string, onCodeChange = vi.fn(), diagnostics: Parameters<typeof V2CodePanel>[0]['diagnostics'] = []) => render(
@@ -74,4 +74,39 @@ describe('V2CodePanel', () => {
     expect(editor).toHaveFocus();
     expect([editor.selectionStart, editor.selectionEnd]).toEqual([editor.value.length, editor.value.length]);
   });
+
+  it('copies D2 code and downloads a .d2 file from the code panel header buttons', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const createObjectURL = vi.fn(() => 'blob:d2-url');
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal('URL', { createObjectURL, revokeObjectURL });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const onToast = vi.fn();
+
+    render(
+      <V2CodePanel
+        code={'api -> db: query'}
+        diagnostics={[]}
+        filename="Service Flow"
+        onToast={onToast}
+        onCodeChange={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy D2 code' }));
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith('api -> db: query'));
+    expect(onToast).toHaveBeenCalledWith(expect.objectContaining({ tone: 'success', title: 'D2 code copied' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Download D2 file' }));
+    await vi.waitFor(() => expect(createObjectURL).toHaveBeenCalledOnce());
+    expect(click).toHaveBeenCalledOnce();
+    expect(onToast).toHaveBeenCalledWith(expect.objectContaining({ tone: 'success', title: 'service-flow.d2 downloaded' }));
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });

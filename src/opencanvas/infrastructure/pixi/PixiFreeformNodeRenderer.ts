@@ -54,13 +54,15 @@ function drawTextNode(
   node: SceneNode, matrix: Matrix2d, graphics: Graphics, visual: PixiFreeformNodeVisual, canvasColor: string
 ): PixiFreeformNodeDrawResult {
   const style = resolveNodeStyle(node, canvasColor);
+  const isD2TextBlock = typeof node.content.d2TextKind === 'string' || typeof node.content.d2Source === 'string';
   const textKind = typeof node.content.d2TextKind === 'string' ? node.content.d2TextKind : 'text';
-  const isSpecialBlock = textKind === 'markdown' || textKind === 'code' || textKind === 'latex';
-  const fill = pixiPaintColor(style.fill, isSpecialBlock ? (textKind === 'code' ? 0x1e293b : 0xf8fafc) : 0xffffff);
-  const stroke = pixiPaintColor(style.stroke, isSpecialBlock ? 0x94a3b8 : 0x94a3b8);
-  if (isSpecialBlock) {
-    const cardFill = textKind === 'code' ? 0x0f172a : fill.alpha > 0 ? fill.color : 0xf8fafc;
-    const cardStroke = textKind === 'code' ? 0x334155 : stroke.alpha > 0 ? stroke.color : 0xcbd5e1;
+  const fill = pixiPaintColor(style.fill, isD2TextBlock ? 0x0f172a : 0xffffff);
+  const stroke = pixiPaintColor(style.stroke, isD2TextBlock ? 0x334155 : 0x94a3b8);
+  const explicitFill = typeof node.appearance.fill === 'string' && node.appearance.fill !== 'transparent';
+  const explicitStroke = typeof node.appearance.stroke === 'string' && node.appearance.stroke !== 'transparent';
+  const cardFill = isD2TextBlock ? (explicitFill && fill.alpha > 0 ? fill.color : 0x0f172a) : fill.color;
+  const cardStroke = isD2TextBlock ? (explicitStroke && stroke.alpha > 0 ? stroke.color : 0x334155) : stroke.color;
+  if (isD2TextBlock) {
     drawPixiNodeOutline(graphics, 'rounded', node.size, matrix, undefined, Math.max(8, style.cornerRadius));
     graphics.fill({ color: cardFill, alpha: style.opacity }).stroke({ color: cardStroke, width: 1.25, alpha: style.opacity });
   } else if (fill.alpha > 0 || (stroke.alpha > 0 && style.strokeWidth > 0)) {
@@ -70,10 +72,13 @@ function drawTextNode(
   }
   const label = new Container();
   label.alpha = style.opacity;
-  const pad = isSpecialBlock ? 12 : style.textPadding;
+  const pad = isD2TextBlock ? 12 : style.textPadding;
   const wrap = Math.max(1, node.size.width - pad * 2);
-  const defaultInk = textKind === 'code' ? 0xe2e8f0 : visual.text;
-  const color = pixiPaintColor(style.textColor, defaultInk).color;
+  const hasExplicitTextColor = (typeof node.appearance.textColor === 'string' && node.appearance.textColor !== 'auto')
+    || typeof node.content.customColor === 'string';
+  const color = isD2TextBlock && !hasExplicitTextColor
+    ? 0xe2e8f0
+    : pixiPaintColor(style.textColor, visual.text).color;
   const rawBody = typeof node.content.d2Source === 'string'
     ? node.content.d2Source
     : (typeof node.content.label === 'string' ? node.content.label : 'Text');
@@ -86,14 +91,14 @@ function drawTextNode(
     text: transformed,
     style: {
       ...pixiTextStyle(effectiveStyle, color, wrap),
-      align: isSpecialBlock ? 'left' : style.textAlign === 'start' ? 'left' : style.textAlign === 'end' ? 'right' : 'center',
+      align: isD2TextBlock ? 'left' : style.textAlign === 'start' ? 'left' : style.textAlign === 'end' ? 'right' : 'center',
     },
   });
-  if (isSpecialBlock) {
+  if (isD2TextBlock) {
     const badgeLabel = textKind === 'code'
       ? (typeof node.content.codeLang === 'string' && node.content.codeLang ? node.content.codeLang.toUpperCase() : 'CODE')
-      : textKind === 'latex' ? 'TeX' : 'MD';
-    const badge = createPixiText(badgeLabel, { size: 9, weight: '700', fill: textKind === 'code' ? 0x38bdf8 : 0x64748b, family: 'monospace' });
+      : textKind === 'latex' ? 'TeX' : textKind === 'markdown' ? 'MD' : 'Text';
+    const badge = createPixiText(badgeLabel, { size: 9, weight: '700', fill: 0x38bdf8, family: 'monospace' });
     badge.position.set(pad, 6);
     label.addChild(badge);
     text.anchor.set(0, 0);
@@ -107,8 +112,8 @@ function drawTextNode(
   label.addChild(text);
   decoratePixiText(label, text, effectiveStyle, color);
   applyPixiNodeMatrix(label, matrix);
-  return { label, debug: { id: node.id, kind: 'text', shape: textKind, fill: fill.color,
-    stroke: stroke.color, textColor: color, mediaState: 'none' } };
+  return { label, debug: { id: node.id, kind: 'text', shape: textKind, fill: cardFill,
+    stroke: cardStroke, textColor: color, mediaState: 'none' } };
 }
 
 export class PixiFreeformNodeRenderer {

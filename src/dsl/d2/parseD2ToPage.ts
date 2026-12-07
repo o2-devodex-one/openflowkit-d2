@@ -100,10 +100,12 @@ function preserveMetadata(existing: SceneNode | undefined, d2Key: string): JsonO
 }
 
 function splitClassMember(rawKey: string, rawType: string): { isMethod: boolean; formatted: string } {
-  const vis = ['+', '-', '#'].includes(rawKey[0] ?? '') ? rawKey[0]! : '+';
-  const body = ['+', '-', '#'].includes(rawKey[0] ?? '') ? rawKey.slice(1).trim() : rawKey.trim();
+  const hasVis = ['+', '-', '#'].includes(rawKey[0] ?? '');
+  const vis = hasVis ? rawKey[0]! : '';
+  const body = hasVis ? rawKey.slice(1).trim() : rawKey.trim();
   const isMethod = body.includes('(');
-  const formatted = rawType ? `${vis} ${body}: ${rawType}` : `${vis} ${body}`;
+  const sig = rawType ? `${body}: ${rawType}` : body;
+  const formatted = vis ? `${vis} ${sig}` : sig;
   return { isMethod, formatted };
 }
 

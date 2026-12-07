@@ -15,7 +15,7 @@ describe('class and entity node presentation', () => {
         node('class', {
           label: 'Order',
           classStereotype: 'aggregate',
-          classAttributes: ['- id: UUID', 'status: Status'],
+          classAttributes: ['- id: UUID', '+ owner: string', 'status: Status'],
           classMethods: ['# validate(): boolean'],
         })
       )
@@ -25,7 +25,8 @@ describe('class and entity node presentation', () => {
       stereotype: 'aggregate',
       attributes: [
         { visibility: 'private', symbol: '-', signature: 'id: UUID' },
-        { visibility: 'public', symbol: '+', signature: 'status: Status' },
+        { visibility: 'public', symbol: '+', signature: 'owner: string' },
+        { visibility: 'public', symbol: '', signature: 'status: Status' },
       ],
       methods: [{ visibility: 'protected', symbol: '#', signature: 'validate(): boolean' }],
       colorKey: 'slate',

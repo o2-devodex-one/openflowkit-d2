@@ -262,6 +262,14 @@ describe('V2 direct manipulation', () => {
     expect(onNodeDoubleClick).toHaveBeenCalledWith('a');
     expect(openEditor).not.toHaveBeenCalled();
   });
+
+  it('does not open inline label editor when double-clicking a Text & Code node', () => {
+    const textNode = createTestNode('txt', { kind: 'text', content: { label: 'Hello', d2TextKind: 'text' } });
+    const { result, event, openEditor, host } = setup([textNode]);
+    host.pickNode.mockReturnValue('txt');
+    act(() => result.current.handleDoubleClick(event(100, 100)));
+    expect(openEditor).not.toHaveBeenCalled();
+  });
 });
 
 describe('shape placement', () => {
