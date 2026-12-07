@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://app.openflowkit.com"><img src="public/Logo_openflowkit.svg" width="72" height="72" alt="OpenFlowKit logo"></a>
+  <img src="public/Logo_openflowkit.svg" width="72" height="72" alt="OpenFlowKit logo">
 </p>
 
 <h1 align="center">OpenFlowKit</h1>
