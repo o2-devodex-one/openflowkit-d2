@@ -13,7 +13,7 @@ interface OpenCanvasTextEditorOverlayProps {
   readonly style: NodeStyle;
   /** Select the existing text on open (default); false puts the caret at the end. */
   readonly selectAll?: boolean;
-  /** Connector labels sit on a white plate so the line underneath never reads through. */
+  /** Connector labels sit on a black plate so the line underneath never reads through. */
   readonly plate?: boolean;
   readonly onCommit: (value: string) => void;
   readonly onCancel: () => void;

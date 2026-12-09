@@ -25,7 +25,8 @@
 }
 
 .pixi-spike__text-editor--plate {
-  background: rgb(255 255 255 / 96%);
+  background: rgb(0 0 0 / 96%);
   border-radius: 4px;
-  box-shadow: 0 0 0 1px #e2e8f0;
+  color: #fff !important; /* readable on the black plate whatever the label colour */
+  box-shadow: 0 0 0 1px #334155;
 }
